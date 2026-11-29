@@ -18,6 +18,9 @@ test('upscale parsing helpers', () => {
   assert.equal(parseMode('anime4k'), 'anime4k');
   assert.equal(parseMode('a4k'), 'anime4k');
   assert.equal(parseMode('sgsr'), 'sgsr');
+  assert.equal(parseMode('asgsr'), 'asgsr');
+  assert.equal(parseMode('a-sgsr'), 'asgsr');
+  assert.equal(parseMode('a_sgsr'), 'asgsr');
   assert.equal(parseMode('fsr1'), 'fsr1');
   assert.equal(parseMode('off'), 'off');
   assert.equal(parseMode('invalid'), null);
@@ -44,6 +47,10 @@ test('clampConfig with Anime4K', () => {
   assert.equal(base.anime4kMode, 'a');
   assert.equal(base.anime4kTier, 'm');
   assert.equal(base.anime4kPlusA, false);
+  assert.equal(base.asgsrVarianceFloor, DEFAULTS.asgsrVarianceFloor);
+  assert.equal(base.asgsrVarianceCeil, DEFAULTS.asgsrVarianceCeil);
+  assert.equal(base.asgsrDiagWeight, DEFAULTS.asgsrDiagWeight);
+  assert.equal(base.asgsrDitherAmp, DEFAULTS.asgsrDitherAmp);
 
   const custom = clampConfig({
     mode: 'anime4k',
@@ -59,7 +66,68 @@ test('clampConfig with Anime4K', () => {
   assert.equal(custom.sharpenRcas, true);
 });
 
+test('clampConfig with A-SGSR knobs', () => {
+  assert.equal(DEFAULTS.asgsrVarianceFloor, 0.02);
+  assert.equal(DEFAULTS.asgsrVarianceCeil, 0.065);
+  assert.equal(DEFAULTS.asgsrDiagWeight, 0.4);
+  assert.equal(DEFAULTS.asgsrDitherAmp, 0.3);
+  assert.equal(DEFAULTS.asgsrTangentShift, 0.35);
+  assert.equal(DEFAULTS.asgsrEdgeSharpness, 0.35);
+  assert.equal(DEFAULTS.asgsrPerceptualNoise, true);
+  assert.equal(DEFAULTS.asgsrPerceptualNoiseAmp, 0.03);
+  assert.equal(DEFAULTS.rcasSharpnessStops, 0.15);
+
+  const ok = clampConfig({
+    mode: 'asgsr',
+    asgsrVarianceFloor: 0.02,
+    asgsrVarianceCeil: 0.08,
+    asgsrDiagWeight: 0.35,
+    asgsrDitherAmp: 1.25,
+    asgsrTangentShift: 0.5,
+    asgsrEdgeSharpness: 0.6,
+  });
+  assert.equal(ok.mode, 'asgsr');
+  assert.equal(ok.asgsrVarianceFloor, 0.02);
+  assert.equal(ok.asgsrVarianceCeil, 0.08);
+  assert.equal(ok.asgsrDiagWeight, 0.35);
+  assert.equal(ok.asgsrDitherAmp, 1.25);
+  assert.equal(ok.asgsrTangentShift, 0.5);
+  assert.equal(ok.asgsrEdgeSharpness, 0.6);
+
+  const clamped = clampConfig({
+    mode: 'asgsr',
+    asgsrVarianceFloor: -1,
+    asgsrVarianceCeil: 9,
+    asgsrDiagWeight: 4,
+    asgsrDitherAmp: Number.NaN,
+    asgsrTangentShift: 4,
+    asgsrEdgeSharpness: Number.NaN,
+  });
+  // Invalid (<0 / NaN) resets to defaults; oversize clamps to max.
+  assert.equal(clamped.asgsrVarianceFloor, DEFAULTS.asgsrVarianceFloor);
+  assert.equal(clamped.asgsrVarianceCeil, 0.15);
+  assert.equal(clamped.asgsrDiagWeight, 1);
+  assert.equal(clamped.asgsrDitherAmp, DEFAULTS.asgsrDitherAmp);
+  assert.equal(clamped.asgsrTangentShift, 1);
+  assert.equal(clamped.asgsrEdgeSharpness, DEFAULTS.asgsrEdgeSharpness);
+
+  const noiseOff = clampConfig({ mode: 'asgsr', asgsrPerceptualNoise: false });
+  assert.equal(noiseOff.asgsrPerceptualNoise, false);
+  const noiseAmp = clampConfig({ mode: 'asgsr', asgsrPerceptualNoiseAmp: 0.5 });
+  assert.equal(noiseAmp.asgsrPerceptualNoiseAmp, 0.1);
+
+  const ordered = clampConfig({
+    mode: 'asgsr',
+    asgsrVarianceFloor: 0.09,
+    asgsrVarianceCeil: 0.02,
+  });
+  assert.equal(ordered.asgsrVarianceFloor, 0.09);
+  assert.equal(ordered.asgsrVarianceCeil, 0.09);
+});
+
 test('labelForBadge formatting for Anime4K', () => {
+  assert.equal(labelForBadge({ mode: 'asgsr' }), 'A-SGSR');
+  assert.equal(labelForBadge({ mode: 'asgsr', sharpenRcas: true }), 'A-SGSR+CAS');
   assert.equal(
     labelForBadge({ mode: 'anime4k', anime4kMode: 'a', anime4kTier: 'm' }),
     'A4K A (M)'

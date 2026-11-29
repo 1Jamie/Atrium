@@ -342,22 +342,28 @@ function normalizeOverlayFields(cfg) {
 
 const PILL_W = 300;
 
-function pillHeightFor(fields) {
-  let h = 16; // padding
-  if (fields.fps || fields.frametime) h += 36;
-  const grid =
-    fields.lows ||
-    fields.cpu ||
-    fields.ram ||
-    fields.self ||
-    fields.pool ||
-    fields.surf;
-  if (grid) h += 78;
-  if (fields.self) h += 16;
-  if (fields.pool) h += 16;
-  if (fields.hint && fields.lows) h += 14;
-  if (fields.graph) h += 40;
-  return Math.max(72, Math.min(280, h));
+function pillHeightFor(fields, isUma = false) {
+  const heroOn = !!(fields.fps || fields.frametime);
+  const hasRows =
+    !!fields.lows ||
+    !!(fields.cpu || fields.ram) ||
+    !!fields.self ||
+    !!(fields.pool && isUma) ||
+    !!fields.surf ||
+    !!fields.graph;
+
+  if (!heroOn && !hasRows) return 34;
+  if (heroOn && !hasRows) return 46; // 8px top + 28px hero + 8px bottom + 2px border
+
+  let y = heroOn ? 42 : 8;
+  if (fields.lows) y += 16;
+  if (fields.cpu || fields.ram) y += 16;
+  if (fields.self) y += 16;
+  if (fields.pool && isUma) y += 16;
+  if (fields.surf) y += 16;
+  if (fields.hint && fields.lows) y += 14;
+  if (fields.graph) y += 44;
+  return Math.max(34, Math.min(280, y + 10)); // +8px bottom padding + 2px border
 }
 
 async function activate(ctx) {
@@ -367,6 +373,8 @@ async function activate(ctx) {
 
   let cachedSelf = null;
   let lastSelfSampleAt = 0;
+  let hasUma = !!findAmdgpuMem();
+  let lastPillHeight = null;
 
   function sampleHost(need) {
     const out = {};
@@ -379,12 +387,17 @@ async function activate(ctx) {
 
     if (need.ram || need.pool) {
       const mem = sampleMemory();
+      const nextUma = !!mem.ram_uma;
+      if (hasUma !== nextUma) {
+        hasUma = nextUma;
+        applyPillSize(true);
+      }
       out.ram_used_mb = mem.ram_used_mb;
       out.ram_total_mb = mem.ram_total_mb;
       if (need.pool) {
         out.ram_sys_mb = mem.ram_sys_mb;
         out.ram_gpu_mb = mem.ram_gpu_mb;
-        out.ram_uma = !!mem.ram_uma;
+        out.ram_uma = nextUma;
       }
     }
 
@@ -472,27 +485,37 @@ async function activate(ctx) {
 
   let pillOverlay = null;
 
-  function applyPillSize() {
+  function applyPillSize(syncOverlay = false) {
     const pill = ctx.getPane('pill');
     if (!pill) return;
-    const h = pillHeightFor(overlayFields);
-    // Shell owns the well rect while overlay is open — only update rest size in game mode.
+    const h = pillHeightFor(overlayFields, hasUma);
+    if (h === lastPillHeight) return;
+    lastPillHeight = h;
+    // Shell owns the well rect while overlay is open — update rest size before syncing.
     if (pillOverlay) pillOverlay.setRestSize({ height: h });
-    if (ctx.shell.mode !== 'game') return;
-    const cur = pill.raw && pill.raw._layout;
-    const x = cur?.x ?? 16;
-    const y = cur?.y ?? 64;
-    try {
-      pill.setRect(x, y, PILL_W, h);
-    } catch (_) {}
+    if (ctx.shell.mode === 'game') {
+      const cur = pill.raw && pill.raw._layout;
+      if (cur && cur.width === PILL_W && cur.height === h) return;
+      const x = cur?.x ?? 16;
+      const y = cur?.y ?? 64;
+      try {
+        pill.setRect(x, y, PILL_W, h);
+      } catch (_) {}
+    } else if (
+      syncOverlay &&
+      ctx.shell._dock &&
+      typeof ctx.shell._dock.syncOverlays === 'function'
+    ) {
+      ctx.shell._dock.syncOverlays({ animate: false }).catch(() => {});
+    }
   }
 
   function broadcastConfig() {
     ctx.ipc.send('hud-config', overlayFields);
+    applyPillSize(false);
     if (pillOverlay && typeof pillOverlay.setShown === 'function') {
       pillOverlay.setShown(overlayFields.showPill !== false);
     }
-    applyPillSize();
     // After height change, nudge the pill so the graph canvas can measure layout.
     setTimeout(() => {
       const pill = ctx.getPane('pill');
@@ -521,12 +544,13 @@ async function activate(ctx) {
   if (process.env.ATRIUM_NO_PERF_PILL === '1') {
     ctx.log('ATRIUM_NO_PERF_PILL=1 — skipping in-game HUD pill (leak A/B)');
   } else {
+    lastPillHeight = pillHeightFor(overlayFields, hasUma);
     pillOverlay = await ctx.registerGameOverlay({
       id: 'pill',
       entry: 'ui/pill.html',
       anchor: 'top-left',
       width: PILL_W,
-      height: pillHeightFor(overlayFields),
+      height: lastPillHeight,
       defaultVisible: overlayFields.showPill !== false,
       // Opening the Perf tab moves this real pill into the content well.
       linkedContribution: process.env.ATRIUM_NO_PERF_TAB === '1' ? null : 'tab',

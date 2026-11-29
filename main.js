@@ -30,7 +30,7 @@ Options (same polarity as gamescope):
   -r, --refresh <Hz>       Nested refresh hint
   --discord / --no-discord Discord sidecar plugin (default: on)
   --hud                    Start in overlay input mode
-  --upscale off|sgsr|fsr1|anime4k  Host upscaler (overrides per-game profile)
+  --upscale off|sgsr|asgsr|fsr1|anime4k  Host upscaler (overrides per-game profile)
   --anime4k-mode a|b|c     Anime4K mode: A (restore), B (soft), C (denoise)
   --anime4k-tier s|m|l|vl|ul Anime4K CNN size: S (fast), M (balanced), L (high)
   --anime4k-plus-a         Enable secondary Restore+Upscale pass

@@ -23,6 +23,8 @@ async function activate(ctx) {
       let details = next.mode;
       if (next.mode === 'anime4k') {
         details += ` (${next.anime4kMode.toUpperCase()}${next.anime4kPlusA ? '+A' : ''}, ${next.anime4kTier.toUpperCase()})`;
+      } else if (next.mode === 'asgsr') {
+        details += ` (floor=${Number(next.asgsrVarianceFloor).toFixed(3)} ceil=${Number(next.asgsrVarianceCeil).toFixed(3)} diag=${Number(next.asgsrDiagWeight).toFixed(2)} tangent=${Number(next.asgsrTangentShift).toFixed(2)} bite=${Number(next.asgsrEdgeSharpness).toFixed(2)} dither=${Number(next.asgsrDitherAmp).toFixed(2)} noise=${next.asgsrPerceptualNoise !== false ? Number(next.asgsrPerceptualNoiseAmp).toFixed(2) : 'off'})`;
       }
       if (next.sharpenRcas) details += ' +rcas';
       ctx.log('upscale →', details);

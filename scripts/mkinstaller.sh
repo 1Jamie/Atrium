@@ -14,7 +14,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$STAGE/bin" "$STAGE/ui" "$STAGE/lib" "$STAGE/plugins" "$STAGE/scripts"
+mkdir -p "$STAGE/bin" "$STAGE/ui" "$STAGE/lib" "$STAGE/plugins" "$STAGE/scripts" \
+  "$STAGE/share/xdg-desktop-portal/portals"
 if [[ -d "${ROOT}/dist/app" ]]; then
   cp -a "${ROOT}/dist/app/." "$STAGE/"
 fi
@@ -24,6 +25,15 @@ cp -a "${ROOT}/plugins/." "$STAGE/plugins/"
 cp -a "${ROOT}/scripts/install-plugin.js" "${ROOT}/scripts/pack-plugin.js" "$STAGE/scripts/"
 cp -a "${ROOT}/bin/atrium" "$STAGE/bin/atrium"
 chmod 755 "$STAGE/bin/atrium"
+# Gamescope ScreenCast portal drop-ins (Discord Go Live → Gamescope PW node).
+if [[ -f "${ROOT}/packaging/xdg-desktop-portal/atrium.portal" ]]; then
+  cp -a "${ROOT}/packaging/xdg-desktop-portal/atrium.portal" \
+    "$STAGE/share/xdg-desktop-portal/portals/atrium.portal"
+fi
+if [[ -f "${ROOT}/packaging/xdg-desktop-portal/gamescope-portals.conf" ]]; then
+  cp -a "${ROOT}/packaging/xdg-desktop-portal/gamescope-portals.conf" \
+    "$STAGE/share/xdg-desktop-portal/gamescope-portals.conf"
+fi
 if [[ -f "${ROOT}/main.js" ]]; then
   cp -a "${ROOT}/main.js" "$STAGE/main.js"
 fi

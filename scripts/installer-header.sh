@@ -62,6 +62,51 @@ atrium_install_symlink() {
   esac
 }
 
+atrium_xdg_data() {
+  if [ -n "${XDG_DATA_HOME:-}" ]; then
+    printf '%s\n' "$XDG_DATA_HOME"
+  else
+    printf '%s/.local/share\n' "$HOME"
+  fi
+}
+
+atrium_xdg_config() {
+  if [ -n "${XDG_CONFIG_HOME:-}" ]; then
+    printf '%s\n' "$XDG_CONFIG_HOME"
+  else
+    printf '%s/.config\n' "$HOME"
+  fi
+}
+
+# Install Gamescope-only ScreenCast portal drop-ins (isolated from other DEs).
+atrium_install_portal_dropins() {
+  prefix="$1"
+  portal_src="$prefix/share/xdg-desktop-portal/portals/atrium.portal"
+  conf_src="$prefix/share/xdg-desktop-portal/gamescope-portals.conf"
+  [ -f "$portal_src" ] || return 0
+  data="$(atrium_xdg_data)"
+  cfg="$(atrium_xdg_config)"
+  mkdir -p "$data/xdg-desktop-portal/portals" "$cfg/xdg-desktop-portal"
+  cp -f "$portal_src" "$data/xdg-desktop-portal/portals/atrium.portal"
+  if [ -f "$conf_src" ]; then
+    cp -f "$conf_src" "$cfg/xdg-desktop-portal/gamescope-portals.conf"
+  fi
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user try-reload-or-restart xdg-desktop-portal.service >/dev/null 2>&1 || true
+  fi
+  printf 'atrium-installer: installed gamescope ScreenCast portal drop-ins\n'
+}
+
+atrium_remove_portal_dropins() {
+  data="$(atrium_xdg_data)"
+  cfg="$(atrium_xdg_config)"
+  rm -f "$data/xdg-desktop-portal/portals/atrium.portal"
+  rm -f "$cfg/xdg-desktop-portal/gamescope-portals.conf"
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user try-reload-or-restart xdg-desktop-portal.service >/dev/null 2>&1 || true
+  fi
+}
+
 atrium_uninstall() {
   prefix="$1"
   purge="$2"
@@ -70,6 +115,7 @@ atrium_uninstall() {
   if atrium_symlink_owned "$link" "$prefix"; then
     owned=1
   fi
+  atrium_remove_portal_dropins
   if [ -d "$prefix" ]; then
     rm -rf "$prefix"
   fi
@@ -154,5 +200,6 @@ trap - EXIT
 rm -rf "$BAK"
 printf '%s\n' "$VERSION" > "$PREFIX/VERSION"
 atrium_install_symlink "$PREFIX" || true
+atrium_install_portal_dropins "$PREFIX" || true
 printf 'atrium-installer: installed %s at %s\n' "$VERSION" "$PREFIX"
 exit 0

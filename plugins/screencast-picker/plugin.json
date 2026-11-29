@@ -1,0 +1,6 @@
+{
+  "id": "screencast-picker",
+  "name": "Screen Share Picker",
+  "version": "0.1.0",
+  "host": "host.js"
+}

@@ -307,7 +307,10 @@
         canvas.height = h;
       }
     }
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      scheduleGraph();
+    });
 
     function update(stats) {
       if (!stats) return;
@@ -403,7 +406,6 @@
         }
         g.stroke();
       }
-      scheduleGraph();
     }
     function scheduleGraph() {
       if (!fields.graph || rafPending) return;

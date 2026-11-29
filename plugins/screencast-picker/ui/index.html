@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Share screen</title>
+  <style>
+    :root {
+      --bg: #12151c;
+      --panel: #1a1f2a;
+      --text: #e8ecf4;
+      --muted: #9aa3b5;
+      --accent: #3d8bfd;
+      --accent-press: #2f6fd0;
+      --border: rgba(255, 255, 255, 0.08);
+      --danger: #c45454;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      color: var(--text);
+      font: 15px/1.4 "Segoe UI", "Ubuntu", "Cantarell", sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .shade {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .card {
+      width: min(100%, 392px);
+      background: linear-gradient(180deg, #1c2230 0%, var(--bg) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      padding: 20px 20px 16px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+    .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .source {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: rgba(61, 139, 253, 0.12);
+      margin-bottom: 16px;
+    }
+    .thumb {
+      width: 56px;
+      height: 36px;
+      border-radius: 6px;
+      background:
+        linear-gradient(135deg, #2a3344 0%, #151a24 55%, #3d8bfd33 100%);
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+    .source strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .source span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cancel {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .cancel:hover { color: var(--text); }
+    .share {
+      background: var(--accent);
+      color: #fff;
+    }
+    .share:hover { background: var(--accent-press); }
+    .share:active, .cancel:active { transform: translateY(1px); }
+  </style>
+</head>
+<body>
+  <div class="shade">
+    <div class="card" role="dialog" aria-labelledby="title">
+      <h1 id="title">Share your screen</h1>
+      <p class="sub" id="subtitle">Discord wants to share what you’re playing.</p>
+      <div class="source" id="source">
+        <div class="thumb" aria-hidden="true"></div>
+        <div>
+          <strong id="srcLabel">Atrium display</strong>
+          <span id="srcHint">Game + overlays (Gamescope output)</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="cancel" id="cancelBtn">Cancel</button>
+        <button type="button" class="share" id="shareBtn">Share</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      function plugin() {
+        return window.AtriumPlugin;
+      }
+      function wire() {
+        const p = plugin();
+        if (!p || typeof p.on !== 'function') {
+          setTimeout(wire, 50);
+          return;
+        }
+        p.on('prompt', function (data) {
+          var app = (data && data.appId) || '';
+          var sources = (data && data.sources) || [];
+          var src = sources[0] || {};
+          document.getElementById('subtitle').textContent = app
+            ? (app + ' wants to share what you’re playing.')
+            : 'An app wants to share what you’re playing.';
+          document.getElementById('srcLabel').textContent = src.label || 'Atrium display';
+          document.getElementById('srcHint').textContent =
+            src.hint || 'Game + overlays (Gamescope output)';
+        });
+        document.getElementById('shareBtn').addEventListener('click', function () {
+          p.send('share', {});
+        });
+        document.getElementById('cancelBtn').addEventListener('click', function () {
+          p.send('cancel', {});
+        });
+      }
+      wire();
+    })();
+  </script>
+</body>
+</html>

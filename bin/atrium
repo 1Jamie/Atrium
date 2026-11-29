@@ -79,6 +79,8 @@ atrium_launch_host() {
   fi
 }
 
+# Embedded gamescope host path (STEAM_GAME tagging, X11 :1, etc.).
+# True for Steam Game Mode AND nested gamescope under a desktop DE.
 atrium_detect_gamemode() {
   local desk="${XDG_CURRENT_DESKTOP:-}"
   if [[ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]] \
@@ -86,6 +88,195 @@ atrium_detect_gamemode() {
     || [[ "${ATRIUM_GAMEMODE:-}" == "1" ]]; then
     return 0
   fi
+  return 1
+}
+
+# True when the *session* compositor for portals is Gamescope (Steam Game Mode).
+# False under GNOME/KDE/etc even if GAMESCOPE_WAYLAND_DISPLAY is set for a nest.
+# $1 = saved XDG_CURRENT_DESKTOP before we mutate it (optional).
+atrium_should_own_screencast() {
+  local desk="${1:-${XDG_CURRENT_DESKTOP:-}}"
+  local desk_lc
+  desk_lc="$(printf '%s' "$desk" | tr '[:upper:]' '[:lower:]')"
+
+  case "${ATRIUM_SCREENCAST:-}" in
+    1|true|TRUE|yes|YES) return 0 ;;
+    0|false|FALSE|no|NO) return 1 ;;
+  esac
+
+  # Steam Game Mode / gamescope-as-session already advertises gamescope.
+  if [[ "$desk_lc" == *gamescope* ]]; then
+    return 0
+  fi
+
+  # Nested under a real desktop — leave their XDP ScreenCast alone.
+  if [[ "$desk_lc" == *gnome* \
+     || "$desk_lc" == *kde* \
+     || "$desk_lc" == *plasma* \
+     || "$desk_lc" == *hypr* \
+     || "$desk_lc" == *sway* \
+     || "$desk_lc" == *cosmic* \
+     || "$desk_lc" == *unity* \
+     || "$desk_lc" == *xfce* \
+     || "$desk_lc" == *mate* \
+     || "$desk_lc" == *cinnamon* \
+     || "$desk_lc" == *lxqt* \
+     || "$desk_lc" == *niri* ]]; then
+    return 1
+  fi
+
+  # Empty / unknown desktop + gamescope Wayland → treat as gamescope session.
+  if [[ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" && -z "$desk" ]]; then
+    return 0
+  fi
+  return 1
+}
+
+# Pin XDG dirs on the systemd user manager so xdg-desktop-portal loads
+# ~/.local/share/xdg-desktop-portal/portals/atrium.portal (overriding
+# gamescope-session-plus's XDG_DESKTOP_PORTAL_DIR="" suppression without
+# pulling in gnome/gtk portals that crash/hang when DISPLAY is unset).
+atrium_pin_xdp_systemd_env() {
+  local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+  local cfg_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local portal_dir="${data_home}/xdg-desktop-portal/portals"
+  local data_dirs="${data_home}:${ATRIUM_ROOT}/share:/usr/local/share:/usr/share"
+  # Keep flatpak exports if present so other portals still resolve.
+  if [[ -d "${HOME}/.local/share/flatpak/exports/share" ]]; then
+    data_dirs="${HOME}/.local/share/flatpak/exports/share:${data_dirs}"
+  fi
+  if [[ -d /var/lib/flatpak/exports/share ]]; then
+    data_dirs="/var/lib/flatpak/exports/share:${data_dirs}"
+  fi
+  systemctl --user set-environment \
+    "XDG_CURRENT_DESKTOP=gamescope" \
+    "XDG_DESKTOP_PORTAL_DIR=${portal_dir}" \
+    "XDG_DATA_HOME=${data_home}" \
+    "XDG_CONFIG_HOME=${cfg_home}" \
+    "XDG_DATA_DIRS=${data_dirs}" >/dev/null 2>&1 || true
+  if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd \
+      XDG_CURRENT_DESKTOP=gamescope \
+      "XDG_DESKTOP_PORTAL_DIR=${portal_dir}" \
+      "XDG_DATA_HOME=${data_home}" \
+      "XDG_CONFIG_HOME=${cfg_home}" \
+      "XDG_DATA_DIRS=${data_dirs}" >/dev/null 2>&1 || true
+  fi
+}
+
+atrium_xdp_exports_screencast() {
+  busctl --user introspect org.freedesktop.portal.Desktop \
+    /org/freedesktop/portal/desktop 2>/dev/null \
+    | grep -q 'org.freedesktop.portal.ScreenCast'
+}
+
+# One controlled XDP restart (reset start-limit first). Poll until ScreenCast
+# appears or timeout. Returns 0 on success.
+atrium_restart_xdp_once() {
+  local label="${1:-restart}"
+  local i
+  atrium_log "ScreenCast bind: ${label} — pin env, reset-failed, try-restart"
+  atrium_pin_xdp_systemd_env
+  systemctl --user reset-failed xdg-desktop-portal.service >/dev/null 2>&1 || true
+  systemctl --user try-restart xdg-desktop-portal.service >/dev/null 2>&1 || \
+    systemctl --user restart xdg-desktop-portal.service >/dev/null 2>&1 || true
+  for i in $(seq 1 25); do
+    if atrium_xdp_exports_screencast; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  return 1
+}
+
+atrium_restore_xdp_desktop() {
+  if [[ "${ATRIUM_XDP_DESKTOP_FORCED:-0}" != 1 ]]; then
+    return 0
+  fi
+  if command -v systemctl >/dev/null 2>&1; then
+    if [[ "${ATRIUM_SAVED_XDG_PORTAL_DIR_SET:-0}" == 1 ]]; then
+      systemctl --user set-environment "XDG_DESKTOP_PORTAL_DIR=${ATRIUM_SAVED_XDG_PORTAL_DIR:-}" >/dev/null 2>&1 || true
+      if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        dbus-update-activation-environment --systemd \
+          "XDG_DESKTOP_PORTAL_DIR=${ATRIUM_SAVED_XDG_PORTAL_DIR:-}" >/dev/null 2>&1 || true
+      fi
+    else
+      systemctl --user unset-environment XDG_DESKTOP_PORTAL_DIR >/dev/null 2>&1 || true
+    fi
+    if [[ -n "${ATRIUM_SAVED_XDG_CURRENT_DESKTOP:-}" ]]; then
+      systemctl --user set-environment "XDG_CURRENT_DESKTOP=${ATRIUM_SAVED_XDG_CURRENT_DESKTOP}" >/dev/null 2>&1 || true
+      if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        dbus-update-activation-environment --systemd \
+          "XDG_CURRENT_DESKTOP=${ATRIUM_SAVED_XDG_CURRENT_DESKTOP}" >/dev/null 2>&1 || true
+      fi
+    else
+      systemctl --user unset-environment XDG_CURRENT_DESKTOP >/dev/null 2>&1 || true
+    fi
+    # Drop debug noise; leave DATA/CONFIG homes (harmless on GNOME).
+    systemctl --user unset-environment G_MESSAGES_DEBUG >/dev/null 2>&1 || true
+    systemctl --user reset-failed xdg-desktop-portal.service >/dev/null 2>&1 || true
+    systemctl --user try-restart xdg-desktop-portal.service >/dev/null 2>&1 || true
+    atrium_log "restored XDG_CURRENT_DESKTOP for xdg-desktop-portal (${ATRIUM_SAVED_XDG_CURRENT_DESKTOP:-unset})"
+  fi
+}
+
+# Wait until atrium's ScreenCast impl answers, then ONE (optionally two)
+# controlled XDP restart so the front-end exports ScreenCast. Bash is the sole
+# owner — lotus must not also try-restart (start-limit-hit + empty portal load).
+# $1 = atrium-host PID (abort if it dies).
+atrium_bind_xdp_screencast() {
+  local host_pid="${1:-}"
+  local i prop
+  local bus_name=org.freedesktop.impl.portal.desktop.atrium
+  local path=/org/freedesktop/portal/desktop
+  local iface=org.freedesktop.impl.portal.ScreenCast
+
+  if ! command -v busctl >/dev/null 2>&1 || ! command -v systemctl >/dev/null 2>&1; then
+    atrium_log "ScreenCast bind: busctl/systemctl missing — skip"
+    return 0
+  fi
+
+  atrium_log "ScreenCast bind: waiting for backend on session bus…"
+  for i in $(seq 1 100); do
+    if [[ -n "$host_pid" ]] && ! kill -0 "$host_pid" 2>/dev/null; then
+      atrium_log "ScreenCast bind: host exited before backend claimed"
+      return 1
+    fi
+    for prop in version Version; do
+      if busctl --user get-property "$bus_name" "$path" "$iface" "$prop" >/dev/null 2>&1; then
+        atrium_log "ScreenCast bind: backend answering ($prop)"
+        break 2
+      fi
+    done
+    sleep 0.1
+  done
+  if ! busctl --user get-property "$bus_name" "$path" "$iface" version >/dev/null 2>&1 \
+    && ! busctl --user get-property "$bus_name" "$path" "$iface" Version >/dev/null 2>&1; then
+    atrium_log "ScreenCast bind: backend never answered properties"
+    return 1
+  fi
+
+  # Already bound (e.g. previous atrium still held env + XDP).
+  if atrium_xdp_exports_screencast; then
+    atrium_log "ScreenCast bind: XDP already exports org.freedesktop.portal.ScreenCast"
+    return 0
+  fi
+
+  if atrium_restart_xdp_once "try 1"; then
+    atrium_log "ScreenCast bind: XDP exports org.freedesktop.portal.ScreenCast"
+    return 0
+  fi
+  atrium_log "ScreenCast bind: XDP still missing ScreenCast after try 1"
+
+  # Second chance only — never a 5× storm with Rust.
+  sleep 1
+  if atrium_restart_xdp_once "try 2"; then
+    atrium_log "ScreenCast bind: XDP exports org.freedesktop.portal.ScreenCast"
+    return 0
+  fi
+
+  atrium_log "ScreenCast bind: giving up — dumping xdg-desktop-portal journal"
+  journalctl --user -u xdg-desktop-portal.service -n 80 --no-pager >>"$ATRIUM_HOST_LOG" 2>/dev/null || true
   return 1
 }
 
@@ -237,11 +428,70 @@ if atrium_detect_gamemode; then
   export DISABLE_GAMESCOPE_WSI=1
   # Mesa DRI3: async backbuffer init before first resize recreates the swapchain.
   export vblank_mode=0
+  # Expose prefix-local .portal to xdg-desktop-portal (Gamescope ScreenCast).
+  # Always keep the XDG defaults — replacing an unset XDG_DATA_DIRS with only
+  # ATRIUM_ROOT/share would hide /usr/share portals and break other lookups.
+  _xdg_data_default="/usr/local/share:/usr/share"
+  export XDG_DATA_DIRS="${ATRIUM_ROOT}/share:${XDG_DATA_DIRS:-$_xdg_data_default}"
+  # Best-effort: keep user drop-ins in sync (installer also does this).
+  # Installed layout: share/xdg-desktop-portal/portals/atrium.portal
+  # Source checkout:  packaging/xdg-desktop-portal/atrium.portal
+  _portal_src="${ATRIUM_ROOT}/share/xdg-desktop-portal/portals/atrium.portal"
+  _conf_src="${ATRIUM_ROOT}/share/xdg-desktop-portal/gamescope-portals.conf"
+  if [[ ! -f "$_portal_src" && -f "${ATRIUM_ROOT}/packaging/xdg-desktop-portal/atrium.portal" ]]; then
+    _portal_src="${ATRIUM_ROOT}/packaging/xdg-desktop-portal/atrium.portal"
+    _conf_src="${ATRIUM_ROOT}/packaging/xdg-desktop-portal/gamescope-portals.conf"
+  fi
+  # Session desktop BEFORE we mutate env — decides who owns ScreenCast.
+  ATRIUM_SAVED_XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-}"
+  ATRIUM_SAVED_XDG_PORTAL_DIR_SET=0
+  ATRIUM_SAVED_XDG_PORTAL_DIR=""
+  ATRIUM_XDP_DESKTOP_FORCED=0
+  export ATRIUM_OWN_SCREENCAST=0
+
+  if atrium_should_own_screencast "$ATRIUM_SAVED_XDG_CURRENT_DESKTOP"; then
+    export ATRIUM_OWN_SCREENCAST=1
+    if [[ -f "$_portal_src" ]]; then
+      _xdg_data="${XDG_DATA_HOME:-$HOME/.local/share}"
+      _xdg_cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+      mkdir -p "${_xdg_data}/xdg-desktop-portal/portals" "${_xdg_cfg}/xdg-desktop-portal"
+      cp -f "$_portal_src" "${_xdg_data}/xdg-desktop-portal/portals/atrium.portal" 2>/dev/null || true
+      if [[ -f "$_conf_src" ]]; then
+        cp -f "$_conf_src" "${_xdg_cfg}/xdg-desktop-portal/gamescope-portals.conf" 2>/dev/null || true
+      fi
+      if command -v systemctl >/dev/null 2>&1; then
+        _saved_portal_line="$(systemctl --user show-environment 2>/dev/null | grep -m1 '^XDG_DESKTOP_PORTAL_DIR=' || true)"
+        if [[ -n "$_saved_portal_line" ]]; then
+          ATRIUM_SAVED_XDG_PORTAL_DIR_SET=1
+          ATRIUM_SAVED_XDG_PORTAL_DIR="${_saved_portal_line#XDG_DESKTOP_PORTAL_DIR=}"
+        fi
+      fi
+      # Gamescope-as-session: gamescope-portals.conf → ScreenCast=atrium.
+      # Do NOT inject :GNOME or restart XDP here — atrium must claim the impl
+      # bus name first, and atrium_pin_xdp_systemd_env points XDG_DESKTOP_PORTAL_DIR
+      # at the user portals dir so gnome/gtk portals are not activated without DISPLAY.
+      if [[ -z "$ATRIUM_SAVED_XDG_CURRENT_DESKTOP" || "${ATRIUM_SAVED_XDG_CURRENT_DESKTOP,,}" == "gamescope" ]]; then
+        export XDG_CURRENT_DESKTOP="gamescope"
+      else
+        export XDG_CURRENT_DESKTOP="gamescope:${ATRIUM_SAVED_XDG_CURRENT_DESKTOP}"
+      fi
+      if command -v systemctl >/dev/null 2>&1; then
+        atrium_pin_xdp_systemd_env
+        ATRIUM_XDP_DESKTOP_FORCED=1
+      fi
+      atrium_log "ScreenCast: gamescope session — atrium backend owns share (was '${ATRIUM_SAVED_XDG_CURRENT_DESKTOP:-unset}'); XDP will restart after bus claim"
+    else
+      atrium_log "ScreenCast: gamescope session but portal files missing under $ATRIUM_ROOT"
+    fi
+  else
+    # GNOME/KDE/… desktop (possibly with nested gamescope): leave their XDP alone.
+    atrium_log "ScreenCast: desktop session '${ATRIUM_SAVED_XDG_CURRENT_DESKTOP:-unset}' — using host portal (not atrium)"
+  fi
   atrium_strip_host_overlay_preload
   # Force X11 for winit STEAM_GAME tagging; keep GAMESCOPE_WAYLAND_DISPLAY for session id.
   unset WAYLAND_DISPLAY || true
   export RUST_LOG="${RUST_LOG:-lotus=info}"
-  atrium_log "Game Mode: host DISPLAY=$DISPLAY STEAM_GAME_DISPLAY_0=${STEAM_GAME_DISPLAY_0:-} GAMESCOPE_WAYLAND_DISPLAY=${GAMESCOPE_WAYLAND_DISPLAY:-} ENABLE_GAMESCOPE_WSI=$ENABLE_GAMESCOPE_WSI DISABLE_GAMESCOPE_WSI=$DISABLE_GAMESCOPE_WSI vblank_mode=$vblank_mode WINIT_UNIX_BACKEND=$WINIT_UNIX_BACKEND"
+  atrium_log "Game Mode: host DISPLAY=$DISPLAY STEAM_GAME_DISPLAY_0=${STEAM_GAME_DISPLAY_0:-} GAMESCOPE_WAYLAND_DISPLAY=${GAMESCOPE_WAYLAND_DISPLAY:-} ENABLE_GAMESCOPE_WSI=$ENABLE_GAMESCOPE_WSI DISABLE_GAMESCOPE_WSI=$DISABLE_GAMESCOPE_WSI vblank_mode=$vblank_mode WINIT_UNIX_BACKEND=$WINIT_UNIX_BACKEND XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-}"
 
   APP_ID="${SteamAppId:-${SteamGameId:-${STEAM_COMPAT_APP_ID:-1}}}"
 
@@ -251,10 +501,24 @@ if atrium_detect_gamemode; then
   ATRIUM_PID=$!
   atrium_gamescope_fg_watch "$APP_ID" "$ATRIUM_PID" &
   WATCH_PID=$!
+  # Parallel: wait until the ScreenCast backend answers, then bind XDP once.
+  if [[ "${ATRIUM_OWN_SCREENCAST:-0}" == 1 ]]; then
+    (
+      atrium_bind_xdp_screencast "$ATRIUM_PID"
+    ) &
+    XDP_BIND_PID=$!
+  else
+    XDP_BIND_PID=
+  fi
   wait "$ATRIUM_PID"
   STATUS=$?
   kill "$WATCH_PID" 2>/dev/null || true
   wait "$WATCH_PID" 2>/dev/null || true
+  if [[ -n "${XDP_BIND_PID:-}" ]]; then
+    kill "$XDP_BIND_PID" 2>/dev/null || true
+    wait "$XDP_BIND_PID" 2>/dev/null || true
+  fi
+  atrium_restore_xdp_desktop
   atrium_log "exit status=$STATUS"
   exit "$STATUS"
 fi

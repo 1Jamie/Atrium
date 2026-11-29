@@ -58,9 +58,23 @@ export type ContributionContent =
       spawn?: Record<string, unknown>;
     };
 
+export interface ContributionHeaderAction {
+  id: string;
+  label?: string;
+  title?: string;
+  icon?: string | null;
+  active?: boolean | (() => boolean);
+  onClick: () => void;
+}
+
 export interface ContributionHandle extends Disposable {
   id: string;
-  update(partial: { label?: string; icon?: string | null; sortKey?: number }): void;
+  update(partial: {
+    label?: string;
+    icon?: string | null;
+    sortKey?: number;
+    headerActions?: ContributionHeaderAction[];
+  }): void;
   focus(): Promise<void>;
 }
 
@@ -87,6 +101,7 @@ export interface AtriumContext {
     sortKey?: number;
     content: ContributionContent;
     input?: { mode?: ContributionInputMode };
+    headerActions?: ContributionHeaderAction[];
     onFocusChange?: (focused: boolean) => void;
   }): Promise<ContributionHandle>;
 
@@ -169,6 +184,10 @@ export interface AtriumContext {
 
   telemetry: {
     onFrameStats(cb: (stats: Record<string, unknown>) => void): Disposable;
+    onGameActivity(
+      cb: (signals: GameActivitySignals) => void,
+      opts?: { intervalMs?: number }
+    ): Disposable;
   };
 
   /**
@@ -192,6 +211,22 @@ export interface AtriumShellApi {
   ): Record<string, unknown>;
   on(event: string, handler: (payload: unknown) => void): unknown;
   off(event: string, handler: (payload: unknown) => void): unknown;
+}
+
+export interface GameActivitySignals {
+  meanDelta: number;
+  deltaVariance: number;
+  concentration: number;
+  peakDelta: number;
+  activeRatio: number;
+  brightness: number;
+  brightnessChange: number;
+  centroidX: number;
+  centroidY: number;
+  centroidConfidence: number;
+  persistence: number;
+  staticFrame: boolean;
+  sampleSeq: number;
 }
 
 export function installPluginSdk(ctx: AtriumContext): AtriumContext;

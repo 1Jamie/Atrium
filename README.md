@@ -31,8 +31,12 @@ That extracts into `~/.local/share/atrium`. If `~/.local/bin/atrium` is missing,
 | `~/.local/bin/atrium` | Symlink to `~/.local/share/atrium/bin/atrium` |
 | `~/.config/lotus-atrium/` | Profile and user plugins (`plugins/<id>/`) |
 | `~/.cache/lotus-atrium/` | Resource root, Ghostty AppImage cache, and similar downloads |
+| `~/.local/share/xdg-desktop-portal/portals/atrium.portal` | Gamescope ScreenCast backend (used only in gamescope-as-session) |
+| `~/.config/xdg-desktop-portal/gamescope-portals.conf` | Preferred ScreenCast=atrium when XDP desktop is gamescope |
 
-Bundled plugins (perf, scaling, crosshair, notifications) live in the prefix. A copy of the same id under `~/.config` is ignored unless it was installed on purpose (it has a `.atrium-user-plugin` marker). Discord is not bundled.
+Screen share: **Steam Game Mode / gamescope session** → Atrium’s portal + picker. **GNOME/KDE desktop** (even with nested gamescope) → host portal unchanged. Force with `ATRIUM_SCREENCAST=1|0`.
+
+Bundled plugins (perf, scaling, crosshair, notifications, screencast-picker, atrium-buddy) live in the prefix. A copy of the same id under `~/.config` is ignored unless it was installed on purpose (it has a `.atrium-user-plugin` marker). Discord is not bundled.
 
 ## Launch
 

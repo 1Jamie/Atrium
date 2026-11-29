@@ -124,9 +124,10 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 380px;
+      max-height: min(520px, 58vh);
       overflow-y: auto;
       padding-right: 2px;
+      flex: 1 1 auto;
     }
     .flow-v-step {
       display: flex;
@@ -181,6 +182,48 @@
       background: rgba(255,255,255,0.03);
       color: var(--atrium-text-dim);
     }
+    .flow-v-step {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .flow-v-step .step-body {
+      flex: 1 1 140px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .flow-v-step .step-name {
+      white-space: normal;
+    }
+    .flow-v-step .step-hint {
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--atrium-text-dim);
+      font-family: var(--atrium-font-sans, inherit);
+    }
+    .pipeline-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--atrium-text-secondary);
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .pipeline-head .ratio {
+      color: var(--atrium-accent);
+      font-family: var(--atrium-font-mono);
+      font-weight: 750;
+    }
+    .pipeline-blurb {
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--atrium-text-dim);
+      margin-bottom: 4px;
+    }
 
     .a4k-warning {
       padding: 10px 12px;
@@ -198,7 +241,7 @@
       margin-top: 4px;
     }
 
-    .sgsr-only[hidden], .a4k-only[hidden], [hidden] { display: none !important; }
+    .sgsr-only[hidden], .asgsr-only[hidden], .a4k-only[hidden], [hidden] { display: none !important; }
   </style>
 </head>
 <body data-accent="scaling">
@@ -212,6 +255,7 @@
           <div class="atrium-seg" id="modeSeg" role="group" aria-label="Upscaler mode">
             <button type="button" class="atrium-focusable" data-mode="off" tabindex="0">Off</button>
             <button type="button" class="atrium-focusable" data-mode="sgsr" tabindex="0">SGSR 1.0</button>
+            <button type="button" class="atrium-focusable" data-mode="asgsr" tabindex="0">A-SGSR</button>
             <button type="button" class="atrium-focusable" data-mode="fsr1" tabindex="0">FSR 1.0</button>
             <button type="button" class="atrium-focusable" data-mode="anime4k" tabindex="0">Anime4K</button>
           </div>
@@ -301,6 +345,96 @@
           </div>
         </section>
 
+        <!-- A-SGSR Parameters -->
+        <section class="atrium-section asgsr-only" id="asgsrSection" hidden>
+          <div class="atrium-section-title">A-SGSR parameters</div>
+          <div class="a4k-info" style="font-size:11px; margin-bottom:8px;">
+            Tuned baseline: floor 0.02 · ceil 0.065 · diag 0.40 · dither 0.30 · tangent 0.35 · bite 0.35 · RCAS 0.15.
+            Variance gate falls back to bilinear on soft gradients; tangent warp + edge bite close the FSR1 curve gap.
+          </div>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Variance floor</strong>
+              <span>0.0–0.1 · soft-gradient gate</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrVarFloorDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrVarFloorVal">0.020</span>
+              <button type="button" class="atrium-focusable" id="asgsrVarFloorInc" tabindex="0">+</button>
+            </div>
+          </div>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Variance ceil</strong>
+              <span>0.0–0.15 · full sharpen</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrVarCeilDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrVarCeilVal">0.065</span>
+              <button type="button" class="atrium-focusable" id="asgsrVarCeilInc" tabindex="0">+</button>
+            </div>
+          </div>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Diagonal weight</strong>
+              <span>0.0–1.0 · tangent × phase × edge</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrDiagDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrDiagVal">0.40</span>
+              <button type="button" class="atrium-focusable" id="asgsrDiagInc" tabindex="0">+</button>
+            </div>
+          </div>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Tangent warp</strong>
+              <span>0.0–1.0 · curve smoothing</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrTangentDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrTangentVal">0.35</span>
+              <button type="button" class="atrium-focusable" id="asgsrTangentInc" tabindex="0">+</button>
+            </div>
+          </div>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Edge bite</strong>
+              <span>0.0–1.0 · pre-clamp crispness</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrBiteDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrBiteVal">0.35</span>
+              <button type="button" class="atrium-focusable" id="asgsrBiteInc" tabindex="0">+</button>
+            </div>
+          </div>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Dither amp</strong>
+              <span>0.0–2.0 · IGN / 255</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrDitherDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrDitherVal">0.30</span>
+              <button type="button" class="atrium-focusable" id="asgsrDitherInc" tabindex="0">+</button>
+            </div>
+          </div>
+          <button type="button" class="atrium-toggle atrium-focusable" id="asgsrNoiseToggle" role="switch" aria-checked="true" tabindex="0">
+            <span>Perceptual Noise Mask</span>
+            <span class="track" aria-hidden="true"></span>
+          </button>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Noise Amplitude</strong>
+              <span>0.0–0.10 · flat banding mask</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" class="atrium-focusable" id="asgsrNoiseAmpDec" tabindex="0">−</button>
+              <span class="val atrium-num" id="asgsrNoiseAmpVal">0.03</span>
+              <button type="button" class="atrium-focusable" id="asgsrNoiseAmpInc" tabindex="0">+</button>
+            </div>
+          </div>
+        </section>
+
         <!-- RCAS Sharpening -->
         <section class="atrium-section">
           <div class="atrium-section-title">RCAS sharpening</div>
@@ -308,6 +442,9 @@
             <span>Enable RCAS</span>
             <span class="track" aria-hidden="true"></span>
           </button>
+          <div class="a4k-info asgsr-only" id="asgsrRcasHint" hidden style="font-size:11px; margin-bottom:6px;">
+            A-SGSR tuned RCAS baseline is 0.15 (range 0.10–0.20). Raise stops if RCAS reintroduces stair-steps on curves.
+          </div>
           <div class="atrium-slider-row">
             <div class="copy">
               <strong>Sharpness stops</strong>
@@ -322,13 +459,13 @@
                 tabindex="0"
                 aria-valuemin="0"
                 aria-valuemax="100"
-                aria-valuenow="20"
+                aria-valuenow="15"
                 aria-label="RCAS sharpness stops"
               >
                 <div class="track"><span class="fill" id="rcasFill"></span></div>
                 <div class="thumb" id="rcasThumb"></div>
               </div>
-              <span class="val atrium-num" id="rcasVal">0.20</span>
+              <span class="val atrium-num" id="rcasVal">0.15</span>
               <button type="button" class="atrium-focusable" id="rcasInc" tabindex="0" aria-label="Increase RCAS">+</button>
             </div>
           </div>
@@ -350,41 +487,13 @@
         <section class="atrium-section" style="height:100%">
           <div class="atrium-section-title">Pipeline Stages</div>
           <div class="atrium-card pipeline">
-            <!-- Standard Flow (Off, SGSR, FSR1) -->
-            <div id="standardFlow">
-              <div class="flow">
-                <div class="pipe-node">
-                  <span class="k">Render</span>
-                  <span class="v atrium-num" id="pipeRender">—</span>
-                </div>
-                <span class="pipe-arrow">→</span>
-                <div class="pipe-node">
-                  <span class="k">Scaler</span>
-                  <span class="v" id="pipeScaler">OFF</span>
-                </div>
-                <span class="pipe-arrow">→</span>
-                <div class="pipe-node">
-                  <span class="k">Output</span>
-                  <span class="v atrium-num" id="pipeOut">—</span>
-                </div>
-              </div>
+            <div class="pipeline-head">
+              <span id="pipeTitle">Active Shader Chain</span>
+              <span class="ratio" id="pipeScaleRatio">1.00×</span>
             </div>
-
-            <!-- Anime4K Multi-Stage Flow -->
-            <div id="anime4kFlow" hidden>
-              <div style="font-size:12px; font-weight:700; color:var(--atrium-text-secondary); margin-bottom:8px; display:flex; justify-content:space-between;">
-                <span>Active Shader Chain</span>
-                <span id="pipeScaleRatio" style="color:var(--atrium-accent); font-family:var(--atrium-font-mono);">1.50× Scale</span>
-              </div>
-              <div class="flow-v" id="a4kStagesList">
-                <!-- Dynamically populated stages -->
-              </div>
-            </div>
-
-            <!-- RCAS Post-Pass Node -->
-            <div class="pipe-node" style="margin-top:auto;">
-              <span class="k">RCAS Post-Pass</span>
-              <span class="v atrium-num" id="pipeRcas">off</span>
+            <div class="pipeline-blurb" id="pipeBlurb">Select an upscaler to see how each pass uses your knobs.</div>
+            <div class="flow-v" id="stagesList">
+              <!-- Dynamically populated stages -->
             </div>
           </div>
         </section>
@@ -399,7 +508,15 @@
       sgsrEdgeThreshold: 8 / 255,
       sgsrEdgeSharpness: 2,
       sgsrUseEdgeDirection: true,
-      rcasSharpnessStops: 0.2,
+      asgsrVarianceFloor: 0.02,
+      asgsrVarianceCeil: 0.065,
+      asgsrDiagWeight: 0.4,
+      asgsrDitherAmp: 0.3,
+      asgsrTangentShift: 0.35,
+      asgsrEdgeSharpness: 0.35,
+      asgsrPerceptualNoise: true,
+      asgsrPerceptualNoiseAmp: 0.03,
+      rcasSharpnessStops: 0.15,
       anime4kMode: 'a',
       anime4kTier: 'm',
       anime4kPlusA: false,
@@ -417,14 +534,10 @@
       return Math.round(state.sgsrEdgeThreshold * 2550) / 10;
     }
 
-    function scalerLabel() {
-      if (state.mode === 'fsr1') return 'FSR 1.0';
-      if (state.mode === 'sgsr') return 'SGSR 1.0';
-      if (state.mode === 'anime4k') {
-        const plusA = state.anime4kPlusA ? '+A' : '';
-        return `A4K ${state.anime4kMode.toUpperCase()}${plusA} (${state.anime4kTier.toUpperCase()})`;
-      }
-      return 'OFF';
+    function clampAsgsrNum(v, lo, hi, fallback) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(hi, Math.max(lo, n));
     }
 
     function computeDimensions() {
@@ -438,127 +551,371 @@
       return { rw, rh, ow, oh, ratioW, ratioH, ratio };
     }
 
-    function renderPipelineGraph(dims) {
+    function stageHtml(stages) {
+      return stages
+        .map((s) => {
+          const hint = s.hint
+            ? `<span class="step-hint">${s.hint}</span>`
+            : '';
+          return `
+        <div class="flow-v-step ${s.bypassed ? 'bypassed' : 'active'}">
+          <span class="step-tag">${s.tag}</span>
+          <div class="step-body">
+            <span class="step-name">${s.name}</span>
+            ${hint}
+          </div>
+          <span class="step-status">${s.status}</span>
+        </div>`;
+        })
+        .join('');
+    }
+
+    function rcasStage() {
+      const on = !!state.sharpenRcas;
+      return {
+        tag: 'RCAS',
+        name: 'FidelityFX RCAS sharpen',
+        hint: on
+          ? 'Post-pass edge sharpen after the upscaler. Higher stops = softer.'
+          : 'Disabled — enable below to sharpen after the scaler.',
+        status: on ? `stops ${Number(state.rcasSharpnessStops).toFixed(2)}` : 'Off',
+        bypassed: !on,
+      };
+    }
+
+    function buildOffStages(dims) {
       const { rw, rh, ow, oh, ratio } = dims;
-      const list = document.getElementById('a4kStagesList');
-      if (!list) return;
+      return [
+        {
+          tag: 'Source',
+          name: `Game surface ${rw}×${rh}`,
+          hint: 'Native render buffer before any host upscale.',
+          status: 'Raw',
+        },
+        {
+          tag: 'Sample',
+          name: 'Hardware bilinear',
+          hint: 'GPU texture filter only — no edge reconstruction.',
+          status: 'LINEAR',
+        },
+        {
+          tag: 'Target',
+          name: `Host framebuffer ${ow}×${oh}`,
+          hint: 'Final nest presentation size.',
+          status: `${ratio.toFixed(2)}×`,
+        },
+        rcasStage(),
+      ];
+    }
 
+    function buildSgsrStages(dims) {
+      const { rw, rh, ow, oh, ratio } = dims;
+      const edgeOn = state.sgsrUseEdgeDirection !== false;
+      const thr = thrUnits().toFixed(1);
+      const sharp = Number(state.sgsrEdgeSharpness).toFixed(2);
+      return [
+        {
+          tag: 'Source',
+          name: `Game surface ${rw}×${rh}`,
+          hint: 'SGSR samples this with a bilinear base + gather taps on edges.',
+          status: 'Raw',
+        },
+        {
+          tag: 'Edge vote',
+          name: 'Green-channel edge detect',
+          hint: edgeOn
+            ? `Threshold ${thr}/255 — below this, pixels stay bilinear (smooth gradients).`
+            : 'Edge direction off — entire frame stays bilinear (SGSR effectively idle).',
+          status: edgeOn ? `thr ${thr}` : 'Bypassed',
+          bypassed: !edgeOn,
+        },
+        {
+          tag: 'EASU-ish',
+          name: '12-tap Lanczos gather',
+          hint: edgeOn
+            ? `Sharpness ${sharp} widens/narrows the kernel (2.0 ≈ gamescope 0.8).`
+            : 'Skipped while edge direction is off.',
+          status: edgeOn ? `sharp ${sharp}` : 'Idle',
+          bypassed: !edgeOn,
+        },
+        {
+          tag: 'Clamp',
+          name: 'Local 2×2 channel clamp',
+          hint: 'Stops Lanczos ringing/halos around high-contrast text and UI.',
+          status: edgeOn ? 'Active' : 'Idle',
+          bypassed: !edgeOn,
+        },
+        {
+          tag: 'Target',
+          name: `Host framebuffer ${ow}×${oh}`,
+          hint: 'Upscaled nest size after SGSR.',
+          status: `${ratio.toFixed(2)}×`,
+        },
+        rcasStage(),
+      ];
+    }
+
+    function buildAsgsrStages(dims) {
+      const { rw, rh, ow, oh, ratio } = dims;
+      const floor = clampAsgsrNum(state.asgsrVarianceFloor, 0, 0.1, 0.02).toFixed(3);
+      const ceil = clampAsgsrNum(state.asgsrVarianceCeil, 0, 0.15, 0.065).toFixed(3);
+      const diag = clampAsgsrNum(state.asgsrDiagWeight, 0, 1, 0.4).toFixed(2);
+      const tangent = clampAsgsrNum(state.asgsrTangentShift, 0, 1, 0.35).toFixed(2);
+      const bite = clampAsgsrNum(state.asgsrEdgeSharpness, 0, 1, 0.35).toFixed(2);
+      const dither = clampAsgsrNum(state.asgsrDitherAmp, 0, 2, 0.3).toFixed(2);
+      const noiseOn = state.asgsrPerceptualNoise !== false;
+      const noiseAmp = clampAsgsrNum(state.asgsrPerceptualNoiseAmp, 0, 0.1, 0.03).toFixed(2);
+      return [
+        {
+          tag: 'Source',
+          name: `Game surface ${rw}×${rh}`,
+          hint: 'A-SGSR fetches a 3×3 neighborhood + two tangent bilinear taps.',
+          status: 'Raw',
+        },
+        {
+          tag: 'Variance',
+          name: 'Luma range → smoothstep gate',
+          hint: `Floor ${floor} / ceil ${ceil}. Soft gradients fall toward bilinear; real edges open the A-SGSR path.`,
+          status: `${floor}→${ceil}`,
+        },
+        {
+          tag: 'Frame',
+          name: 'Luma gradient → normal / tangent',
+          hint: 'Continuous edge vector (not 45° buckets) drives every later directional pass.',
+          status: 'Active',
+        },
+        {
+          tag: '3×3',
+          name: 'Tangent-aligned neighbor weights',
+          hint: `Diagonal weight ${diag} blends this directional 3×3 into the tangent line (× edge strength).`,
+          status: `diag ${diag}`,
+        },
+        {
+          tag: 'Tangent',
+          name: 'Symmetric ±tangent bilinear line',
+          hint: `Tangent warp ${tangent} slides shallow curves across texel boundaries (15°–30° hairlines).`,
+          status: `warp ${tangent}`,
+        },
+        {
+          tag: 'Bite',
+          name: 'Pre-clamp edge-normal steepening',
+          hint: `Edge bite ${bite} × variance gate — tightens ink without using the stepped center texel.`,
+          status: `bite ${bite}`,
+        },
+        {
+          tag: 'Noise',
+          name: 'Perceptual grain on flats',
+          hint: noiseOn
+            ? `Amp ${noiseAmp} × (1 − variance). Masks 720p banding; edges stay clean.`
+            : 'Off — flats use the reconstructed path without synthetic grain (A/B).',
+          status: noiseOn ? `amp ${noiseAmp}` : 'Off',
+          bypassed: !noiseOn,
+        },
+        {
+          tag: 'Clamp',
+          name: '3×3 neighborhood color clamp',
+          hint: 'Hard anti-ring box from already-fetched taps (no second gather).',
+          status: 'Active',
+        },
+        {
+          tag: 'IGN',
+          name: 'Post-clamp interleaved dither',
+          hint: `Dither amp ${dither} (/255) breaks residual banding after clamp.`,
+          status: `amp ${dither}`,
+        },
+        {
+          tag: 'Target',
+          name: `Host framebuffer ${ow}×${oh}`,
+          hint: 'Final nest size after A-SGSR (+ optional RCAS).',
+          status: `${ratio.toFixed(2)}×`,
+        },
+        rcasStage(),
+      ];
+    }
+
+    function buildFsr1Stages(dims) {
+      const { rw, rh, ow, oh, ratio } = dims;
+      return [
+        {
+          tag: 'Source',
+          name: `Game surface ${rw}×${rh}`,
+          hint: 'EASU gathers a wide neighborhood for elliptical Lanczos.',
+          status: 'Raw',
+        },
+        {
+          tag: 'EASU',
+          name: 'Edge Adaptive Spatial Upsampling',
+          hint: 'Stretches a Lanczos kernel along the edge tangent; continuous angles, no 45° snaps.',
+          status: 'Active',
+        },
+        {
+          tag: 'Target',
+          name: `Host framebuffer ${ow}×${oh}`,
+          hint: 'FSR1 has no extra knobs here — tune RCAS for bite.',
+          status: `${ratio.toFixed(2)}×`,
+        },
+        rcasStage(),
+      ];
+    }
+
+    function buildAnime4kStages(dims) {
+      const { rw, rh, ow, oh, ratio } = dims;
       const tierU = (state.anime4kTier || 'm').toUpperCase();
-      const modeU = (state.anime4kMode || 'a').toUpperCase();
-
-      // In Anime4k upstream:
-      // AutoDownscalePre_x2 WHEN: OUTPUT.w / MAIN.w < 2.0 && OUTPUT.w / MAIN.w > 1.2
-      // AutoDownscalePre_x4 WHEN: OUTPUT.w / MAIN.w < 4.0 && OUTPUT.w / MAIN.w > 2.4
       const x2Active = ratio > 1.2 && ratio < 2.0;
       const x4Active = ratio > 2.4 && ratio < 4.0;
+      const stages = [
+        {
+          tag: 'Source',
+          name: `Game surface ${rw}×${rh}`,
+          hint: 'Anime4K CNN chain input (identity UV).',
+          status: 'Pass 0',
+        },
+        {
+          tag: 'Clamp',
+          name: 'Clamp_Highlights (Kernel X+Y)',
+          hint: 'STATSMAX highlight prep before CNN restore/upscale.',
+          status: 'Active',
+        },
+      ];
 
-      const stages = [];
-
-      // Pass 0: Initial Source & StatsMax
-      stages.push({
-        tag: 'Pass 0',
-        name: `Game Surface (${rw}×${rh})`,
-        status: 'Identity UV',
-        active: true,
-      });
-      stages.push({
-        tag: 'Clamp 1/2',
-        name: 'Clamp_Highlights (Kernel X+Y)',
-        status: 'STATSMAX',
-        active: true,
-      });
-
-      // Primary CNN Pass
       if (state.anime4kMode === 'c') {
         stages.push({
           tag: 'CNN x2',
           name: `Upscale_Denoise_CNN_x2_${tierU}`,
+          hint: 'Mode C: denoise + upscale in one CNN (good for soft/retro sources).',
           status: 'Active',
-          active: true,
         });
       } else {
         const restPrefix = state.anime4kMode === 'b' ? 'Restore_CNN_Soft' : 'Restore_CNN';
         stages.push({
-          tag: 'CNN Rest',
+          tag: 'Restore',
           name: `${restPrefix}_${tierU}`,
+          hint:
+            state.anime4kMode === 'b'
+              ? 'Mode B soft restore — tames aliasing on ~720p sources.'
+              : 'Mode A restore — best for 1080p+ compression blur/ringing.',
           status: 'Active',
-          active: true,
         });
         stages.push({
           tag: 'CNN x2',
           name: `Upscale_CNN_x2_${tierU}`,
+          hint: `Tier ${tierU} roughly doubles GPU cost vs the previous size.`,
           status: 'Active',
-          active: true,
         });
       }
 
-      // Secondary +A Pass
       if (state.anime4kPlusA) {
         stages.push({
-          tag: 'Downscale x4',
+          tag: 'Pre ×4',
           name: 'AutoDownscalePre_x4',
+          hint: 'Runs only when scale is between ~2.4× and 4×.',
           status: x4Active ? 'Active' : 'Bypassed',
-          active: x4Active,
           bypassed: !x4Active,
         });
         stages.push({
-          tag: 'CNN +A',
+          tag: '+A Rest',
           name: `Restore_CNN_${tierU}`,
+          hint: 'Secondary restore for ≥2× stacks (720p→1440p class).',
           status: 'Active',
-          active: true,
         });
         stages.push({
-          tag: 'CNN +A x2',
+          tag: '+A x2',
           name: `Upscale_CNN_x2_${tierU}`,
+          hint: 'Second upscale after +A restore.',
           status: 'Active',
-          active: true,
         });
       }
 
-      // Downscale x2
       stages.push({
-        tag: 'Downscale x2',
+        tag: 'Pre ×2',
         name: 'AutoDownscalePre_x2',
+        hint: 'Runs only when scale is between ~1.2× and 2×.',
         status: x2Active ? 'Active' : 'Bypassed',
-        active: x2Active,
         bypassed: !x2Active,
       });
-
-      // Cleanup Pass
-      const cleanupPrefix = state.anime4kMode === 'b' ? 'Restore_CNN_Soft_S' : 'Restore_CNN_S';
       stages.push({
         tag: 'Cleanup',
-        name: cleanupPrefix,
+        name: state.anime4kMode === 'b' ? 'Restore_CNN_Soft_S' : 'Restore_CNN_S',
+        hint: 'Small restore pass to clean CNN overshoot.',
         status: 'Active',
-        active: true,
       });
-
-      // Final Clamp Pass
       stages.push({
-        tag: 'Clamp 3',
+        tag: 'Clamp',
         name: 'Clamp_Highlights (Apply)',
+        hint: 'Final highlight clamp before the host framebuffer.',
         status: 'PREKERNEL',
-        active: true,
       });
-
-      // Final Output Target
       stages.push({
         tag: 'Target',
-        name: `Framebuffer (${ow}×${oh})`,
+        name: `Host framebuffer ${ow}×${oh}`,
+        hint: 'Anime4K output size (+ optional RCAS).',
         status: `${ratio.toFixed(2)}×`,
-        active: true,
       });
+      stages.push(rcasStage());
+      return stages;
+    }
 
-      list.innerHTML = stages
-        .map(
-          (s) => `
-        <div class="flow-v-step ${s.bypassed ? 'bypassed' : 'active'}">
-          <span class="step-tag">${s.tag}</span>
-          <span class="step-name">${s.name}</span>
-          <span class="step-status">${s.status}</span>
-        </div>`
-        )
-        .join('');
+    function pipelineMeta() {
+      switch (state.mode) {
+        case 'sgsr':
+          return {
+            title: 'SGSR 1.0 chain',
+            blurb:
+              'Qualcomm/gamescope 12-tap Lanczos on edges. Threshold gates soft areas; sharpness sets kernel width; RCAS is optional after.',
+          };
+        case 'asgsr':
+          return {
+            title: 'A-SGSR chain',
+            blurb:
+              'Lightweight 3×3 + tangent line. Variance gate protects flats; diag/tangent smooth curves; bite crisps edges; noise masks banding.',
+          };
+        case 'fsr1':
+          return {
+            title: 'FSR 1.0 EASU chain',
+            blurb:
+              'Full elliptical Lanczos upsampler. No per-pass knobs here — use RCAS stops for post sharpness.',
+          };
+        case 'anime4k':
+          return {
+            title: 'Anime4K CNN chain',
+            blurb:
+              'Multi-pass restore/upscale CNN. Mode + tier pick the networks; +A adds a second stack when scale ≥ ~2×.',
+          };
+        default:
+          return {
+            title: 'Bilinear path',
+            blurb: 'No spatial upscaler — host stretch uses GPU bilinear (plus optional RCAS).',
+          };
+      }
+    }
+
+    function renderPipelineGraph(dims) {
+      const list = document.getElementById('stagesList');
+      if (!list) return;
+      const meta = pipelineMeta();
+      document.getElementById('pipeTitle').textContent = meta.title;
+      document.getElementById('pipeBlurb').textContent = meta.blurb;
+      document.getElementById('pipeScaleRatio').textContent = `${dims.ratio.toFixed(2)}×`;
+
+      let stages;
+      switch (state.mode) {
+        case 'sgsr':
+          stages = buildSgsrStages(dims);
+          break;
+        case 'asgsr':
+          stages = buildAsgsrStages(dims);
+          break;
+        case 'fsr1':
+          stages = buildFsr1Stages(dims);
+          break;
+        case 'anime4k':
+          stages = buildAnime4kStages(dims);
+          break;
+        default:
+          stages = buildOffStages(dims);
+          break;
+      }
+      list.innerHTML = stageHtml(stages);
     }
 
     function render() {
@@ -571,9 +928,9 @@
 
       // Visibility toggles
       document.getElementById('sgsrSection').hidden = state.mode !== 'sgsr';
+      document.getElementById('asgsrSection').hidden = state.mode !== 'asgsr';
+      document.getElementById('asgsrRcasHint').hidden = state.mode !== 'asgsr';
       document.getElementById('anime4kSection').hidden = state.mode !== 'anime4k';
-      document.getElementById('standardFlow').hidden = state.mode === 'anime4k';
-      document.getElementById('anime4kFlow').hidden = state.mode !== 'anime4k';
 
       // Anime4K Controls
       if (state.mode === 'anime4k') {
@@ -610,6 +967,56 @@
       document.getElementById('thrVal').textContent = thrUnits().toFixed(1);
       document.getElementById('sharpVal').textContent = Number(state.sgsrEdgeSharpness).toFixed(2);
 
+      // A-SGSR Controls
+      document.getElementById('asgsrVarFloorVal').textContent = clampAsgsrNum(
+        state.asgsrVarianceFloor,
+        0,
+        0.1,
+        0.02
+      ).toFixed(3);
+      document.getElementById('asgsrVarCeilVal').textContent = clampAsgsrNum(
+        state.asgsrVarianceCeil,
+        0,
+        0.15,
+        0.065
+      ).toFixed(3);
+      document.getElementById('asgsrDiagVal').textContent = clampAsgsrNum(
+        state.asgsrDiagWeight,
+        0,
+        1,
+        0.4
+      ).toFixed(2);
+      document.getElementById('asgsrTangentVal').textContent = clampAsgsrNum(
+        state.asgsrTangentShift,
+        0,
+        1,
+        0.35
+      ).toFixed(2);
+      document.getElementById('asgsrBiteVal').textContent = clampAsgsrNum(
+        state.asgsrEdgeSharpness,
+        0,
+        1,
+        0.35
+      ).toFixed(2);
+      document.getElementById('asgsrDitherVal').textContent = clampAsgsrNum(
+        state.asgsrDitherAmp,
+        0,
+        2,
+        0.3
+      ).toFixed(2);
+      const noiseToggle = document.getElementById('asgsrNoiseToggle');
+      noiseToggle.classList.toggle('is-on', state.asgsrPerceptualNoise !== false);
+      noiseToggle.setAttribute(
+        'aria-checked',
+        state.asgsrPerceptualNoise !== false ? 'true' : 'false'
+      );
+      document.getElementById('asgsrNoiseAmpVal').textContent = clampAsgsrNum(
+        state.asgsrPerceptualNoiseAmp,
+        0,
+        0.1,
+        0.03
+      ).toFixed(2);
+
       // RCAS Controls
       const rcas = document.getElementById('rcasOn');
       rcas.classList.toggle('is-on', !!state.sharpenRcas);
@@ -624,26 +1031,15 @@
         String(Math.round(rcasT * 100))
       );
 
-      // Dimensions & Ratio
+      // Dimensions & live pipeline graph (all modes)
       const dims = computeDimensions();
-      const { rw, rh, ow, oh, ratio } = dims;
-
-      document.getElementById('pipeRender').textContent = rw + '×' + rh;
-      document.getElementById('pipeScaler').textContent = scalerLabel();
-      document.getElementById('pipeOut').textContent = ow + '×' + oh;
-      document.getElementById('pipeRcas').textContent = state.sharpenRcas
-        ? Number(state.rcasSharpnessStops).toFixed(2)
-        : 'off';
+      renderPipelineGraph(dims);
 
       if (state.mode === 'anime4k') {
-        document.getElementById('pipeScaleRatio').textContent = `${ratio.toFixed(2)}× Scale`;
-        renderPipelineGraph(dims);
-
-        // Warning if +A is enabled but scale ratio < 2.0
         const plusAWarning = document.getElementById('plusAWarning');
-        if (state.anime4kPlusA && ratio < 2.0) {
+        if (state.anime4kPlusA && dims.ratio < 2.0) {
           plusAWarning.hidden = false;
-          document.getElementById('currentScaleRatio').textContent = `${ratio.toFixed(2)}×`;
+          document.getElementById('currentScaleRatio').textContent = `${dims.ratio.toFixed(2)}×`;
         } else {
           plusAWarning.hidden = true;
         }
@@ -699,6 +1095,90 @@
     });
     document.getElementById('sharpInc').addEventListener('click', () => {
       push({ sgsrEdgeSharpness: Math.min(4, +(state.sgsrEdgeSharpness + 0.1).toFixed(2)) });
+    });
+
+    document.getElementById('asgsrVarFloorDec').addEventListener('click', () => {
+      push({
+        asgsrVarianceFloor: +clampAsgsrNum(state.asgsrVarianceFloor - 0.005, 0, 0.1, 0.02).toFixed(3),
+      });
+    });
+    document.getElementById('asgsrVarFloorInc').addEventListener('click', () => {
+      push({
+        asgsrVarianceFloor: +clampAsgsrNum(state.asgsrVarianceFloor + 0.005, 0, 0.1, 0.02).toFixed(3),
+      });
+    });
+    document.getElementById('asgsrVarCeilDec').addEventListener('click', () => {
+      push({
+        asgsrVarianceCeil: +clampAsgsrNum(state.asgsrVarianceCeil - 0.005, 0, 0.15, 0.065).toFixed(3),
+      });
+    });
+    document.getElementById('asgsrVarCeilInc').addEventListener('click', () => {
+      push({
+        asgsrVarianceCeil: +clampAsgsrNum(state.asgsrVarianceCeil + 0.005, 0, 0.15, 0.065).toFixed(3),
+      });
+    });
+    document.getElementById('asgsrDiagDec').addEventListener('click', () => {
+      push({
+        asgsrDiagWeight: +clampAsgsrNum(state.asgsrDiagWeight - 0.05, 0, 1, 0.4).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrDiagInc').addEventListener('click', () => {
+      push({
+        asgsrDiagWeight: +clampAsgsrNum(state.asgsrDiagWeight + 0.05, 0, 1, 0.4).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrTangentDec').addEventListener('click', () => {
+      push({
+        asgsrTangentShift: +clampAsgsrNum(state.asgsrTangentShift - 0.05, 0, 1, 0.35).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrTangentInc').addEventListener('click', () => {
+      push({
+        asgsrTangentShift: +clampAsgsrNum(state.asgsrTangentShift + 0.05, 0, 1, 0.35).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrBiteDec').addEventListener('click', () => {
+      push({
+        asgsrEdgeSharpness: +clampAsgsrNum(state.asgsrEdgeSharpness - 0.05, 0, 1, 0.35).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrBiteInc').addEventListener('click', () => {
+      push({
+        asgsrEdgeSharpness: +clampAsgsrNum(state.asgsrEdgeSharpness + 0.05, 0, 1, 0.35).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrDitherDec').addEventListener('click', () => {
+      push({
+        asgsrDitherAmp: +clampAsgsrNum(state.asgsrDitherAmp - 0.05, 0, 2, 0.3).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrDitherInc').addEventListener('click', () => {
+      push({
+        asgsrDitherAmp: +clampAsgsrNum(state.asgsrDitherAmp + 0.05, 0, 2, 0.3).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrNoiseToggle').addEventListener('click', () => {
+      push({ asgsrPerceptualNoise: state.asgsrPerceptualNoise === false });
+    });
+    document.getElementById('asgsrNoiseAmpDec').addEventListener('click', () => {
+      push({
+        asgsrPerceptualNoiseAmp: +clampAsgsrNum(
+          state.asgsrPerceptualNoiseAmp - 0.01,
+          0,
+          0.1,
+          0.03
+        ).toFixed(2),
+      });
+    });
+    document.getElementById('asgsrNoiseAmpInc').addEventListener('click', () => {
+      push({
+        asgsrPerceptualNoiseAmp: +clampAsgsrNum(
+          state.asgsrPerceptualNoiseAmp + 0.01,
+          0,
+          0.1,
+          0.03
+        ).toFixed(2),
+      });
     });
 
     // RCAS Slider

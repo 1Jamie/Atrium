@@ -77,7 +77,7 @@
       align-items: center;
       gap: 6px;
       flex: 0 0 auto;
-      max-width: min(58vw, 720px);
+      max-width: min(66vw, 840px);
       min-width: 0;
     }
     .chip {
@@ -120,6 +120,43 @@
       background: #4ade80;
       box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
     }
+    .tab-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .tab-actions[hidden] { display: none; }
+    .tab-action-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font-family: var(--atrium-font-sans);
+      font-size: var(--atrium-text-section);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .tab-action-btn:hover {
+      color: var(--atrium-text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .tab-action-btn:active { transform: scale(0.97); }
+    .tab-action-btn.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
     .chip-scale {
       color: var(--atrium-accent);
       border-color: var(--atrium-accent-border);
@@ -138,6 +175,10 @@
       color: var(--atrium-accent);
       border-color: var(--atrium-accent-border);
       background: var(--atrium-accent-soft);
+      flex: 0 0 auto;
+    }
+    .chip-clock {
+      color: var(--atrium-text);
       flex: 0 0 auto;
     }
 
@@ -219,6 +260,7 @@
           <span class="dot" id="chatDot" aria-hidden="true"></span>
           <span id="tabLabel">—</span>
         </span>
+        <span class="tab-actions" id="tabActions" hidden></span>
         <span class="chip chip-scale" id="scaleChip">OFF</span>
         <span class="chip chip-res" id="resChip">
           <span class="from" id="resFrom">—</span>
@@ -226,6 +268,7 @@
           <span class="to" id="resTo">—</span>
         </span>
         <span class="chip chip-pace" id="paceChip">—</span>
+        <span class="chip chip-clock" id="clockChip" aria-label="Current time">—</span>
       </div>
       <button type="button" class="icon-btn plugins atrium-press" id="plugins" title="Plugins">Plugins</button>
       <button type="button" class="icon-btn osk atrium-press" id="osk" title="On-screen keyboard" aria-label="On-screen keyboard">
@@ -248,10 +291,12 @@
   <script>
     const titleEl = document.getElementById('title');
     const tabLabelEl = document.getElementById('tabLabel');
+    const tabActionsEl = document.getElementById('tabActions');
     const scaleChip = document.getElementById('scaleChip');
     const resFrom = document.getElementById('resFrom');
     const resTo = document.getElementById('resTo');
     const paceChip = document.getElementById('paceChip');
+    const clockChip = document.getElementById('clockChip');
     const dismissEl = document.getElementById('dismiss');
     const oskEl = document.getElementById('osk');
     const pluginsEl = document.getElementById('plugins');
@@ -260,6 +305,7 @@
     let status = {};
     let game = 'game';
     let accent = 'perf';
+    let lastTabActionsSig = '';
 
     function lotusIpc() {
       return window.lotus?.ipc || window.lotus || null;
@@ -280,11 +326,41 @@
       return w + '×' + h;
     }
 
+    function formatClock() {
+      return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function renderTabActions(actions) {
+      const list = Array.isArray(actions) ? actions : [];
+      const sig = list
+        .map((a) => `${a.id}|${a.label || ''}|${a.icon || ''}|${a.active ? 1 : 0}`)
+        .join(';;');
+      if (sig === lastTabActionsSig) return;
+      lastTabActionsSig = sig;
+      tabActionsEl.textContent = '';
+      tabActionsEl.hidden = list.length === 0;
+      for (const a of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab-action-btn atrium-press' + (a.active ? ' on' : '');
+        btn.title = a.title || a.label || '';
+        btn.setAttribute('aria-pressed', a.active ? 'true' : 'false');
+        btn.textContent = a.icon ? `${a.icon} ${a.label || ''}`.trim() : (a.label || '');
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const ipc = lotusIpc();
+          if (ipc?.send) ipc.send('atrium-shell-button', 'tab-action:' + a.id);
+        });
+        tabActionsEl.appendChild(btn);
+      }
+    }
+
     function renderStatus() {
       document.body.classList.toggle('game-mode', mode === 'game');
       document.body.setAttribute('data-accent', accent || 'perf');
       titleEl.textContent = game || 'Atrium';
       tabLabelEl.textContent = status.tabLabel || '—';
+      renderTabActions(status.tabActions);
 
       scaleChip.textContent = status.upscale || 'OFF';
       const from = dimLabel(status.width, status.height);
@@ -300,6 +376,7 @@
         resTo.style.display = 'none';
       }
       paceChip.textContent = pacingLabel(status.pacing, status.refreshHz);
+      clockChip.textContent = status.clock || formatClock();
 
       chatDot.classList.toggle('on', !!status.chatConnected);
       pluginsEl.classList.toggle('on', !!status.pluginsOpen);
@@ -339,7 +416,29 @@
       : window.lotus?.ipc?.on
         ? window.lotus.ipc
         : null;
-    if (eventSource) eventSource.on('atrium-shell-chrome', onShellChrome);
+    if (eventSource) {
+      eventSource.on('atrium-shell-chrome', onShellChrome);
+      eventSource.on('atrium-notify', (payload) => {
+        const ipc = lotusIpc();
+        if (ipc?.send) ipc.send('atrium-notify', payload || {});
+      });
+      eventSource.on('atrium-notify-closed', (payload) => {
+        const ipc = lotusIpc();
+        if (ipc?.send) ipc.send('atrium-notify-closed', payload || {});
+      });
+      eventSource.on('atrium-notify-action', (payload) => {
+        const ipc = lotusIpc();
+        if (ipc?.send) ipc.send('atrium-notify-action', payload || {});
+      });
+      eventSource.on('nest:external-exit', (data) => {
+        const ipc = lotusIpc();
+        if (ipc?.send) ipc.send('nest-external-exit', data || {});
+      });
+    }
+    try {
+      const ipc = lotusIpc();
+      if (ipc && typeof ipc._connectWs === 'function') ipc._connectWs();
+    } catch (e) {}
     renderStatus();
   </script>
 </body>

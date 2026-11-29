@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="oggy" aria-hidden="true"></canvas>
+  <script src="../animator.js"></script>
+  <script>
+    const canvas = document.getElementById('oggy');
+    const g = canvas.getContext('2d', { alpha: true });
+    const animator = window.OggyAnimator.createAnimator('idle');
+    const SPEC = window.OggyAnimator.SPRITE_SPEC;
+
+    const sheet = new Image();
+    let sheetReady = false;
+    sheet.onload = () => {
+      sheetReady = true;
+      animator.markDirty();
+      forceRedraw = true;
+    };
+    sheet.src = '../oggy-animations.png';
+
+    let cfg = {
+      enabled: true,
+      placement: 'floor',
+      size: 128,
+      opacity: 1.0,
+      showMoodBadge: false,
+    };
+
+    let state = {
+      mood: 'idle',
+      energy: 0,
+      targetX: 0.5,
+      targetY: 0.5,
+      overrideMood: null,
+      quietSec: 0,
+    };
+
+    let posNormX = 0.85;
+    let goalNormX = 0.85;
+    let facing = -1; // 1 = right (native sprite), -1 = left
+    let walkPauseUntil = 0;
+    let nextIdleStrollAt = performance.now() + 7000;
+    let excitedDir = -1;
+    let zPhase = 0;
+    let forceRedraw = true;
+    let lastDrawAt = 0;
+    let lastDrawnX = -999;
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(1, Math.floor((canvas.clientWidth || window.innerWidth || 1) * dpr));
+      const h = Math.max(1, Math.floor((canvas.clientHeight || window.innerHeight || 1) * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        forceRedraw = true;
+      }
+    }
+
+    function computeGoalForMood(nowMs) {
+      if (cfg.placement !== 'floor') {
+        posNormX = 0.5;
+        goalNormX = 0.5;
+        const defaultFacing = cfg.placement === 'bottom-left' ? 1 : -1;
+        if (state.mood === 'curious' || state.mood === 'excited') {
+          if (state.targetX < 0.44) facing = -1;
+          else if (state.targetX > 0.56) facing = 1;
+          else facing = defaultFacing;
+        } else {
+          facing = defaultFacing;
+        }
+        return;
+      }
+
+      if (state.mood === 'curious') {
+        // Approach a comfortable vantage point slightly beside the action centroid.
+        const offset = posNormX < state.targetX ? -0.1 : 0.1;
+        const clamped = Math.max(0.06, Math.min(0.94, state.targetX + offset));
+        if (Math.abs(clamped - goalNormX) > 0.06) {
+          goalNormX = clamped;
+        }
+      } else if (state.mood === 'excited') {
+        if (Math.abs(goalNormX - posNormX) < 0.03) {
+          excitedDir = -excitedDir;
+          const span = 0.14 + state.energy * 0.14;
+          const center = Math.max(0.15, Math.min(0.85, state.targetX));
+          goalNormX = Math.max(0.06, Math.min(0.94, center + excitedDir * span));
+        }
+      } else if (state.mood === 'idle') {
+        if (nowMs >= nextIdleStrollAt && nowMs >= walkPauseUntil) {
+          nextIdleStrollAt = nowMs + 6500 + Math.random() * 5500;
+          const delta = (Math.random() > 0.5 ? 1 : -1) * (0.08 + Math.random() * 0.12);
+          goalNormX = Math.max(0.08, Math.min(0.92, posNormX + delta));
+        }
+      } else {
+        goalNormX = posNormX;
+      }
+    }
+
+    function updateLocomotion(dtSec, nowMs) {
+      computeGoalForMood(nowMs);
+
+      const isFloor = cfg.placement === 'floor';
+      const canWalk =
+        isFloor &&
+        (state.mood === 'curious' || state.mood === 'excited' || state.mood === 'idle');
+
+      const dxNorm = goalNormX - posNormX;
+      const cssW = Math.max(120, canvas.clientWidth || window.innerWidth || 120);
+      const spriteW = cfg.size || 128;
+      const walkSpanPx = Math.max(1, cssW - spriteW - 16);
+      const distPx = Math.abs(dxNorm) * walkSpanPx;
+
+      let walking = false;
+      if (canWalk && distPx > 8) {
+        const speedPx =
+          state.mood === 'excited'
+            ? 185 + state.energy * 95
+            : state.mood === 'curious'
+              ? 135
+              : 72;
+        const stepNorm = (speedPx * dtSec) / walkSpanPx;
+        if (Math.abs(dxNorm) <= stepNorm) {
+          posNormX = goalNormX;
+        } else {
+          posNormX += Math.sign(dxNorm) * stepNorm;
+          walking = true;
+        }
+        facing = dxNorm >= 0 ? 1 : -1;
+      } else if (state.mood === 'curious' && isFloor) {
+        // Face the activity centroid while peeking curiously.
+        const lookDx = state.targetX - posNormX;
+        if (Math.abs(lookDx) > 0.03) {
+          facing = lookDx >= 0 ? 1 : -1;
+        }
+      }
+
+      if (walking) {
+        animator.setWalkFps(
+          state.mood === 'excited' ? 9.5 + state.energy * 4.0 : state.mood === 'curious' ? 9.5 : 7.5
+        );
+        animator.setDesiredState('walk');
+      } else if (state.mood === 'sleep') {
+        animator.setDesiredState('sleep');
+      } else if (state.mood === 'chill') {
+        animator.setDesiredState('lay');
+      } else if (state.mood === 'curious') {
+        animator.setDesiredState('curious');
+      } else if (state.mood === 'excited') {
+        animator.setWalkFps(10.5);
+        animator.setDesiredState(isFloor ? 'walk' : 'curious');
+      } else {
+        animator.setDesiredState('idle');
+      }
+
+      return walking;
+    }
+
+    function drawSleepingZzz(drawX, drawY, drawW, drawH, dpr) {
+      const info = animator.getFrameInfo();
+      if (info.anim !== 'sleep') return;
+      g.save();
+      g.font = `bold ${Math.round(11 * dpr)}px monospace`;
+      g.textAlign = 'center';
+      for (let i = 0; i < 2; i++) {
+        const t = (zPhase * 0.45 + i * 0.5) % 1;
+        const alpha = Math.sin(t * Math.PI) * 0.85 * (cfg.opacity ?? 1);
+        const zx = drawX + drawW * (facing > 0 ? 0.72 : 0.28) + Math.sin(t * 5 + i) * 4 * dpr;
+        const zy = drawY + drawH * 0.35 - t * 22 * dpr;
+        g.fillStyle = `rgba(226, 240, 232, ${alpha.toFixed(3)})`;
+        g.fillText(i === 0 ? 'z' : 'Z', zx, zy);
+      }
+      g.restore();
+    }
+
+    function drawMoodBadge(drawX, drawY, drawW, dpr) {
+      if (!cfg.showMoodBadge) return;
+      const label = state.overrideMood ? `${state.mood}*` : state.mood;
+      g.save();
+      g.font = `700 ${Math.round(10 * dpr)}px sans-serif`;
+      const padX = 7 * dpr;
+      const tw = g.measureText(label).width;
+      const bw = tw + padX * 2;
+      const bh = 16 * dpr;
+      const bx = Math.max(2 * dpr, Math.min(canvas.width - bw - 2 * dpr, drawX + (drawW - bw) / 2));
+      const by = Math.max(2 * dpr, drawY - bh - 2 * dpr);
+      g.fillStyle = 'rgba(10, 14, 12, 0.72)';
+      g.strokeStyle = 'rgba(110, 231, 183, 0.4)';
+      g.lineWidth = Math.max(1, dpr);
+      g.beginPath();
+      g.roundRect(bx, by, bw, bh, 8 * dpr);
+      g.fill();
+      g.stroke();
+      g.fillStyle = 'rgba(236, 248, 241, 0.95)';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(label.toUpperCase(), bx + bw / 2, by + bh / 2 + 0.5 * dpr);
+      g.restore();
+    }
+
+    function render(nowMs) {
+      if (!sheetReady || cfg.enabled === false) {
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const dpr = window.devicePixelRatio || 1;
+      const info = animator.getFrameInfo();
+      const { sx, sy, sw, sh } = info.crop;
+      const drawW = (cfg.size || 128) * dpr;
+      const drawH = drawW * (sh / sw);
+      const margin = 8 * dpr;
+      const usableW = Math.max(0, canvas.width - drawW - margin * 2);
+      const drawX =
+        cfg.placement === 'floor'
+          ? margin + posNormX * usableW
+          : (canvas.width - drawW) / 2;
+
+      const hop =
+        state.mood === 'excited' && !info.isTransition && info.posture === 'upright'
+          ? Math.abs(Math.sin(nowMs * 0.011)) * 4 * dpr
+          : 0;
+      const drawY = Math.max(0, canvas.height - drawH - 4 * dpr - hop);
+
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.save();
+      g.globalAlpha = Math.max(0.5, Math.min(1.0, cfg.opacity ?? 1.0));
+      g.imageSmoothingEnabled = false;
+
+      // Ground contact shadow
+      g.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      g.beginPath();
+      g.ellipse(
+        drawX + drawW * 0.5,
+        canvas.height - 4 * dpr,
+        drawW * 0.34,
+        3.5 * dpr,
+        0,
+        0,
+        Math.PI * 2
+      );
+      g.fill();
+
+      if (facing < 0) {
+        const cx = drawX + drawW / 2;
+        g.translate(cx, 0);
+        g.scale(-1, 1);
+        g.translate(-cx, 0);
+      }
+
+      g.drawImage(sheet, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
+      g.restore();
+
+      drawSleepingZzz(drawX, drawY, drawW, drawH, dpr);
+      drawMoodBadge(drawX, drawY, drawW, dpr);
+      lastDrawnX = drawX;
+    }
+
+    let lastTick = performance.now();
+    function loop(nowMs) {
+      const dtSec = Math.max(0.001, Math.min(0.2, (nowMs - lastTick) / 1000));
+      lastTick = nowMs;
+
+      if (cfg.enabled !== false) {
+        const walking = updateLocomotion(dtSec, nowMs);
+        const frameChanged = animator.step(dtSec);
+        const info = animator.getFrameInfo();
+        const sleepingParticles = info.anim === 'sleep';
+        if (sleepingParticles) zPhase += dtSec;
+
+        const posPx = posNormX * Math.max(1, canvas.width);
+        const movedEnough = Math.abs(posPx - lastDrawnX) >= 0.4;
+        const activeParticles = sleepingParticles && nowMs - lastDrawAt >= 65;
+        const excitedBounce = state.mood === 'excited' && nowMs - lastDrawAt >= 32;
+
+        if (
+          forceRedraw ||
+          frameChanged ||
+          animator.consumeDirty() ||
+          (walking && movedEnough) ||
+          activeParticles ||
+          excitedBounce
+        ) {
+          forceRedraw = false;
+          lastDrawAt = nowMs;
+          render(nowMs);
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function applyConfig(next) {
+      if (!next || typeof next !== 'object') return;
+      cfg = Object.assign({}, cfg, next);
+      resizeCanvas();
+      forceRedraw = true;
+    }
+
+    function applyState(next) {
+      if (!next || typeof next !== 'object') return;
+      state = Object.assign({}, state, next);
+      forceRedraw = true;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('atrium-pane-shown', () => {
+      resizeCanvas();
+      forceRedraw = true;
+    });
+    window.addEventListener('plugin:atrium-buddy:buddy-config', (e) => applyConfig(e.detail));
+    window.addEventListener('plugin:atrium-buddy:buddy-state', (e) => applyState(e.detail));
+
+    const wait = setInterval(() => {
+      if (!window.AtriumPlugin) return;
+      clearInterval(wait);
+      window.AtriumPlugin.on('buddy-config', applyConfig);
+      window.AtriumPlugin.on('buddy-state', applyState);
+      window.AtriumPlugin.send('get', {});
+    }, 100);
+
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

@@ -273,7 +273,10 @@
       canvas.width = Math.max(1, canvas.clientWidth * devicePixelRatio);
       canvas.height = Math.max(1, canvas.clientHeight * devicePixelRatio);
     }
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      scheduleGraph();
+    });
     resizeCanvas();
 
     function pacingLine(stats) {
@@ -369,7 +372,6 @@
         }
         g.stroke();
       }
-      scheduleGraph();
     }
     function scheduleGraph() {
       if (rafPending) return;

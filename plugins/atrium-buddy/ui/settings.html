@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+    }
+    .panel {
+      height: 100%;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: auto;
+      background: transparent !important;
+    }
+    .hero-card {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+    .preview-box {
+      width: 180px;
+      height: 126px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background:
+        radial-gradient(circle at 50% 85%, rgba(110, 231, 183, 0.12), transparent 65%),
+        rgba(8, 12, 10, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #previewCanvas {
+      width: 180px;
+      height: 126px;
+      display: block;
+    }
+    .hero-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .mood-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mood-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+      color: var(--atrium-accent);
+      font-family: var(--atrium-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .anim-pill {
+      font-family: var(--atrium-font-mono);
+      font-size: 11px;
+      color: var(--atrium-text-dim);
+    }
+    .sub {
+      color: var(--atrium-text-dim);
+      font-size: var(--atrium-text-secondary);
+      line-height: 1.4;
+    }
+    .seg-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      appearance: none;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.32);
+      color: var(--atrium-text-muted);
+      font-family: var(--atrium-font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn:hover {
+      color: var(--atrium-text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .seg-btn.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 176px;
+      gap: 14px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .meters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .meter-row {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .meter-label { color: var(--atrium-text-muted); }
+    .meter-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--atrium-accent);
+      transition: width 140ms linear;
+    }
+    .meter-val {
+      text-align: right;
+      font-family: var(--atrium-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--atrium-text-dim);
+    }
+    .radar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+    .radar {
+      position: relative;
+      width: 176px;
+      height: 99px;
+      border-radius: 6px;
+      border: 1px solid var(--atrium-border-subtle);
+      background:
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px),
+        rgba(0, 0, 0, 0.38);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+    .radar-dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--atrium-accent);
+      box-shadow: 0 0 10px var(--atrium-accent);
+      left: 50%;
+      top: 50%;
+    }
+    .radar-oggy {
+      position: absolute;
+      bottom: 2px;
+      width: 14px;
+      height: 4px;
+      border-radius: 2px;
+      transform: translateX(-50%);
+      background: #fbbf24;
+      left: 85%;
+    }
+    .radar-caption {
+      font-family: var(--atrium-font-mono);
+      font-size: 10px;
+      color: var(--atrium-text-dim);
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .setting-copy strong {
+      display: block;
+      font-size: 13px;
+      color: var(--atrium-text);
+    }
+    .setting-copy span {
+      display: block;
+      font-size: 12px;
+      color: var(--atrium-text-dim);
+    }
+  </style>
+</head>
+<body data-accent="perf">
+  <div class="panel atrium-panel atrium-fade-in">
+    <section class="atrium-section">
+      <div class="atrium-section-title">Atrium Buddy · Oggy</div>
+      <div class="hero-card" style="margin-top: 10px;">
+        <div class="preview-box">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+        <div class="hero-meta">
+          <div class="mood-row">
+            <span class="mood-pill" id="moodBadge">IDLE</span>
+            <span class="anim-pill" id="animLabel">anim: idle · upright</span>
+          </div>
+          <p class="sub">
+            Watches a 32×18 compositor downsample of the game surface with temporal smoothing and hysteresis—no screen-capture overhead.
+          </p>
+          <div class="seg-row" id="moodTestRow">
+            <button type="button" class="seg-btn atrium-focusable on" data-mood="auto">Auto</button>
+            <button type="button" class="seg-btn atrium-focusable" data-mood="idle">Idle</button>
+            <button type="button" class="seg-btn atrium-focusable" data-mood="curious">Curious</button>
+            <button type="button" class="seg-btn atrium-focusable" data-mood="excited">Excited</button>
+            <button type="button" class="seg-btn atrium-focusable" data-mood="chill">Lay</button>
+            <button type="button" class="seg-btn atrium-focusable" data-mood="sleep">Sleep</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="atrium-section">
+      <div class="atrium-section-title">Live Compositor Signals (32×18)</div>
+      <div class="inspector-grid">
+        <div class="meters">
+          <div class="meter-row">
+            <span class="meter-label">Mean Delta</span>
+            <div class="meter-track"><div class="meter-fill" id="barMean"></div></div>
+            <span class="meter-val" id="valMean">0.00</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Concentration</span>
+            <div class="meter-track"><div class="meter-fill" id="barConc"></div></div>
+            <span class="meter-val" id="valConc">0.00</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Brightness Δ</span>
+            <div class="meter-track"><div class="meter-fill" id="barBright"></div></div>
+            <span class="meter-val" id="valBright">0.00</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Persistence</span>
+            <div class="meter-track"><div class="meter-fill" id="barPers"></div></div>
+            <span class="meter-val" id="valPers">0.00</span>
+          </div>
+        </div>
+        <div class="radar-wrap">
+          <div class="radar">
+            <div class="radar-dot" id="radarDot"></div>
+            <div class="radar-oggy" id="radarOggy"></div>
+          </div>
+          <span class="radar-caption" id="radarCaption">centroid 0.50, 0.50</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="atrium-section">
+      <div class="atrium-section-title">Companion Settings</div>
+      <button type="button" class="atrium-toggle atrium-focusable" id="enabledToggle" role="switch" tabindex="0" style="margin-top: 8px;">
+        <span>Show Oggy over game</span>
+        <span class="track" aria-hidden="true"></span>
+      </button>
+
+      <div class="setting-row">
+        <div class="setting-copy">
+          <strong>Placement</strong>
+          <span>Full bottom floor or corner perch</span>
+        </div>
+        <div class="seg-row" id="placementRow">
+          <button type="button" class="seg-btn atrium-focusable" data-placement="floor">Floor</button>
+          <button type="button" class="seg-btn atrium-focusable" data-placement="bottom-left">Bottom Left</button>
+          <button type="button" class="seg-btn atrium-focusable" data-placement="bottom-right">Bottom Right</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-copy">
+          <strong>Size</strong>
+          <span>Companion sprite scale</span>
+        </div>
+        <div class="seg-row" id="sizeRow">
+          <button type="button" class="seg-btn atrium-focusable" data-size="96">Small</button>
+          <button type="button" class="seg-btn atrium-focusable" data-size="128">Medium</button>
+          <button type="button" class="seg-btn atrium-focusable" data-size="164">Large</button>
+        </div>
+      </div>
+
+      <div class="atrium-slider-row">
+        <div class="copy"><strong>Sensitivity</strong><span>Reactivity to screen motion</span></div>
+        <div class="control atrium-stepper">
+          <button type="button" id="sensDec" class="atrium-focusable" aria-label="Lower sensitivity">−</button>
+          <span class="val atrium-num" id="sensVal">1.00×</span>
+          <button type="button" id="sensInc" class="atrium-focusable" aria-label="Higher sensitivity">+</button>
+        </div>
+      </div>
+
+      <div class="atrium-slider-row">
+        <div class="copy"><strong>Sleep Delay</strong><span>Quiet time before curling up</span></div>
+        <div class="control atrium-stepper">
+          <button type="button" id="sleepDec" class="atrium-focusable" aria-label="Shorter delay">−</button>
+          <span class="val atrium-num" id="sleepVal">25s</span>
+          <button type="button" id="sleepInc" class="atrium-focusable" aria-label="Longer delay">+</button>
+        </div>
+      </div>
+
+      <div class="atrium-slider-row">
+        <div class="copy"><strong>Opacity</strong><span>Sprite transparency over game</span></div>
+        <div class="control atrium-stepper">
+          <button type="button" id="opDec" class="atrium-focusable" aria-label="More transparent">−</button>
+          <span class="val atrium-num" id="opVal">100%</span>
+          <button type="button" id="opInc" class="atrium-focusable" aria-label="More opaque">+</button>
+        </div>
+      </div>
+
+      <button type="button" class="atrium-toggle atrium-focusable" id="badgeToggle" role="switch" tabindex="0" style="margin-top: 6px;">
+        <span>Show mood badge in game</span>
+        <span class="track" aria-hidden="true"></span>
+      </button>
+    </section>
+  </div>
+
+  <script src="../animator.js"></script>
+  <script>
+    const previewCanvas = document.getElementById('previewCanvas');
+    const pg = previewCanvas.getContext('2d', { alpha: true });
+    const previewAnim = window.OggyAnimator.createAnimator('idle');
+
+    const sheet = new Image();
+    let sheetReady = false;
+    sheet.onload = () => {
+      sheetReady = true;
+      previewAnim.markDirty();
+    };
+    sheet.src = '../oggy-animations.png';
+
+    let cfg = {
+      enabled: true,
+      placement: 'floor',
+      size: 128,
+      sensitivity: 1.0,
+      sleepAfterSec: 25,
+      opacity: 1.0,
+      showMoodBadge: false,
+    };
+
+    let state = {
+      mood: 'idle',
+      energy: 0,
+      targetX: 0.5,
+      targetY: 0.5,
+      overrideMood: null,
+      quietSec: 0,
+    };
+
+    function syncPreviewSize() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.floor(180 * dpr);
+      const h = Math.floor(126 * dpr);
+      if (previewCanvas.width !== w || previewCanvas.height !== h) {
+        previewCanvas.width = w;
+        previewCanvas.height = h;
+      }
+    }
+    syncPreviewSize();
+
+    function syncToggle(btn, on) {
+      btn.classList.toggle('is-on', !!on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function sendConfig(partial) {
+      cfg = Object.assign({}, cfg, partial);
+      renderControls();
+      if (window.AtriumPlugin) window.AtriumPlugin.send('set', cfg);
+    }
+
+    function renderControls() {
+      syncToggle(document.getElementById('enabledToggle'), cfg.enabled);
+      syncToggle(document.getElementById('badgeToggle'), cfg.showMoodBadge);
+      document.getElementById('sensVal').textContent = Number(cfg.sensitivity).toFixed(2) + '×';
+      document.getElementById('sleepVal').textContent = String(Math.round(cfg.sleepAfterSec)) + 's';
+      document.getElementById('opVal').textContent = String(Math.round(cfg.opacity * 100)) + '%';
+
+      for (const b of document.querySelectorAll('#placementRow .seg-btn')) {
+        b.classList.toggle('on', b.dataset.placement === cfg.placement);
+      }
+      for (const b of document.querySelectorAll('#sizeRow .seg-btn')) {
+        b.classList.toggle('on', Number(b.dataset.size) === Number(cfg.size));
+      }
+    }
+
+    function setMeter(barId, valId, frac, text) {
+      const bar = document.getElementById(barId);
+      const val = document.getElementById(valId);
+      if (bar) bar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+      if (val) val.textContent = text;
+    }
+
+    function renderState(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      state = Object.assign({}, state, payload);
+
+      const mood = state.mood || 'idle';
+      document.getElementById('moodBadge').textContent = state.overrideMood
+        ? `${mood} (TEST)`
+        : mood;
+
+      const activeBtn = state.overrideMood || 'auto';
+      for (const b of document.querySelectorAll('#moodTestRow .seg-btn')) {
+        b.classList.toggle('on', b.dataset.mood === activeBtn);
+      }
+
+      if (mood === 'sleep') previewAnim.setDesiredState('sleep');
+      else if (mood === 'chill') previewAnim.setDesiredState('lay');
+      else if (mood === 'curious') previewAnim.setDesiredState('curious');
+      else if (mood === 'excited') {
+        previewAnim.setWalkFps(11.5);
+        previewAnim.setDesiredState('walk');
+      } else {
+        previewAnim.setDesiredState('idle');
+      }
+
+      const sig = payload.signals;
+      if (sig) {
+        const mean = Number(sig.meanDelta) || 0;
+        const conc = Number(sig.concentration) || 0;
+        const bright = Math.abs(Number(sig.brightnessChange) || 0);
+        const pers = Number(sig.persistence) || 0;
+
+        setMeter('barMean', 'valMean', Math.min(1, mean * 14), mean.toFixed(3));
+        setMeter('barConc', 'valConc', conc, conc.toFixed(2));
+        setMeter('barBright', 'valBright', Math.min(1, bright * 4), bright.toFixed(2));
+        setMeter('barPers', 'valPers', pers, pers.toFixed(2));
+
+        const cx = Math.max(0, Math.min(1, Number(sig.centroidX ?? state.targetX ?? 0.5)));
+        const cy = Math.max(0, Math.min(1, Number(sig.centroidY ?? state.targetY ?? 0.5)));
+        const dot = document.getElementById('radarDot');
+        dot.style.left = (cx * 100).toFixed(1) + '%';
+        dot.style.top = (cy * 100).toFixed(1) + '%';
+        dot.style.opacity = Math.max(0.25, Math.min(1, Number(sig.centroidConfidence || 0) + 0.25));
+        document.getElementById('radarOggy').style.left = (Math.max(0.05, Math.min(0.95, state.targetX ?? 0.5)) * 100).toFixed(1) + '%';
+        const nov = Number(sig.novelty) || 0;
+        const amb = Number(sig.ambientBaseline) || 0;
+        document.getElementById('radarCaption').textContent =
+          `centroid ${cx.toFixed(2)}, ${cy.toFixed(2)} · nov ${nov.toFixed(2)} · amb ${amb.toFixed(2)} · quiet ${(state.quietSec || 0).toFixed(0)}s`;
+      }
+    }
+
+    let lastPreviewAt = performance.now();
+    function tickPreview(now) {
+      const dt = Math.max(0.001, Math.min(0.2, (now - lastPreviewAt) / 1000));
+      lastPreviewAt = now;
+      const changed = previewAnim.step(dt);
+      const info = previewAnim.getFrameInfo();
+      if (changed || previewAnim.consumeDirty()) {
+        document.getElementById('animLabel').textContent = `anim: ${info.anim} · ${info.posture}`;
+        pg.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        if (sheetReady) {
+          const dpr = window.devicePixelRatio || 1;
+          const { sx, sy, sw, sh } = info.crop;
+          const drawW = 148 * dpr;
+          const drawH = drawW * (sh / sw);
+          const drawX = (previewCanvas.width - drawW) / 2;
+          const drawY = previewCanvas.height - drawH - 10 * dpr;
+          pg.save();
+          pg.imageSmoothingEnabled = false;
+          pg.drawImage(sheet, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
+          pg.restore();
+        }
+      }
+      requestAnimationFrame(tickPreview);
+    }
+
+    document.getElementById('enabledToggle').addEventListener('click', () => {
+      sendConfig({ enabled: !cfg.enabled });
+    });
+    document.getElementById('badgeToggle').addEventListener('click', () => {
+      sendConfig({ showMoodBadge: !cfg.showMoodBadge });
+    });
+    for (const b of document.querySelectorAll('#placementRow .seg-btn')) {
+      b.addEventListener('click', () => sendConfig({ placement: b.dataset.placement }));
+    }
+    for (const b of document.querySelectorAll('#sizeRow .seg-btn')) {
+      b.addEventListener('click', () => sendConfig({ size: Number(b.dataset.size) }));
+    }
+    for (const b of document.querySelectorAll('#moodTestRow .seg-btn')) {
+      b.addEventListener('click', () => {
+        if (window.AtriumPlugin) {
+          window.AtriumPlugin.send('override-mood', { mood: b.dataset.mood, durationSec: 12 });
+        }
+      });
+    }
+
+    document.getElementById('sensDec').addEventListener('click', () => {
+      sendConfig({ sensitivity: Math.max(0.5, Number((cfg.sensitivity - 0.25).toFixed(2))) });
+    });
+    document.getElementById('sensInc').addEventListener('click', () => {
+      sendConfig({ sensitivity: Math.min(2.0, Number((cfg.sensitivity + 0.25).toFixed(2))) });
+    });
+    document.getElementById('sleepDec').addEventListener('click', () => {
+      sendConfig({ sleepAfterSec: Math.max(10, cfg.sleepAfterSec - 5) });
+    });
+    document.getElementById('sleepInc').addEventListener('click', () => {
+      sendConfig({ sleepAfterSec: Math.min(60, cfg.sleepAfterSec + 5) });
+    });
+    document.getElementById('opDec').addEventListener('click', () => {
+      sendConfig({ opacity: Math.max(0.5, Number((cfg.opacity - 0.1).toFixed(1))) });
+    });
+    document.getElementById('opInc').addEventListener('click', () => {
+      sendConfig({ opacity: Math.min(1.0, Number((cfg.opacity + 0.1).toFixed(1))) });
+    });
+
+    function onConfig(next) {
+      if (!next || typeof next !== 'object') return;
+      cfg = Object.assign({}, cfg, next);
+      renderControls();
+    }
+
+    window.addEventListener('plugin:atrium-buddy:buddy-config', (e) => onConfig(e.detail));
+    window.addEventListener('plugin:atrium-buddy:buddy-state', (e) => renderState(e.detail));
+    window.addEventListener('plugin:atrium-buddy:stats', (e) => renderState(e.detail));
+    window.addEventListener('atrium-pane-shown', () => {
+      syncPreviewSize();
+      previewAnim.markDirty();
+      if (window.AtriumPlugin) window.AtriumPlugin.send('get', {});
+    });
+
+    const wait = setInterval(() => {
+      if (!window.AtriumPlugin) return;
+      clearInterval(wait);
+      window.AtriumPlugin.on('buddy-config', onConfig);
+      window.AtriumPlugin.on('buddy-state', renderState);
+      window.AtriumPlugin.on('stats', renderState);
+      window.AtriumPlugin.send('get', {});
+    }, 100);
+
+    renderControls();
+    requestAnimationFrame(tickPreview);
+  </script>
+</body>
+</html>
