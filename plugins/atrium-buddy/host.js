@@ -82,6 +82,8 @@ async function activate(ctx) {
   let lastIngestAt = 0;
   let lastTickAt = Date.now();
   let lastPushed = null;
+  let lastStatePushAt = 0;
+  let lastStatsPushAt = 0;
   let overlay = null;
 
   function settingsVisible() {
@@ -99,18 +101,25 @@ async function activate(ctx) {
   }
 
   function pushState(force = false) {
+    const now = Date.now();
     const st = engine.getState();
-    const targetQuant = Math.round(st.targetX * 40) / 40;
-    const energyQuant = Math.round(st.energy * 10) / 10;
-    const changed =
+    const targetQuant = Math.round(st.targetX * 20) / 20;
+    const energyQuant = Math.round(st.energy * 5) / 5;
+    const moodChanged =
       force ||
       !lastPushed ||
       lastPushed.mood !== st.mood ||
-      lastPushed.overrideMood !== st.overrideMood ||
-      Math.abs(lastPushed.targetX - targetQuant) >= 0.025 ||
-      Math.abs(lastPushed.energy - energyQuant) >= 0.1;
+      lastPushed.overrideMood !== st.overrideMood;
+    const kinematicsChanged =
+      !moodChanged &&
+      (Math.abs(lastPushed.targetX - targetQuant) >= 0.08 ||
+        Math.abs(lastPushed.energy - energyQuant) >= 0.2);
 
-    if (changed && (petVisible() || settingsVisible() || force)) {
+    if (
+      (petVisible() || settingsVisible() || force) &&
+      (moodChanged || (kinematicsChanged && now - lastStatePushAt >= 500))
+    ) {
+      lastStatePushAt = now;
       lastPushed = {
         mood: st.mood,
         overrideMood: st.overrideMood,
@@ -127,7 +136,8 @@ async function activate(ctx) {
       });
     }
 
-    if (settingsVisible()) {
+    if (settingsVisible() && (force || now - lastStatsPushAt >= 240)) {
+      lastStatsPushAt = now;
       ctx.ipc.send('stats', {
         mood: st.mood,
         energy: st.energy,
@@ -164,13 +174,13 @@ async function activate(ctx) {
         activitySub = ctx.telemetry.onGameActivity(
           (signals) => {
             const now = Date.now();
-            const dtSec = lastIngestAt > 0 ? (now - lastIngestAt) / 1000 : 0.2;
+            const dtSec = lastIngestAt > 0 ? (now - lastIngestAt) / 1000 : 0.25;
             lastIngestAt = now;
             lastSignalAt = now;
             engine.ingest(signals, dtSec);
             pushState(false);
           },
-          { intervalMs: 200 }
+          { intervalMs: 250 }
         );
       }
     } else if (!cfg.enabled && activitySub) {

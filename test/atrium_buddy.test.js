@@ -239,4 +239,16 @@ describe('atrium-buddy behavior state machine', () => {
     eng.setOverrideMood('auto');
     assert.equal(eng.getState().overrideMood, null);
   });
+
+  it('renders buddy overlay and settings preview with CSS sprite viewport shift (no Canvas2D / rAF)', () => {
+    for (const rel of ['ui/index.html', 'ui/settings.html']) {
+      const html = fs.readFileSync(path.join(PLUGIN_DIR, rel), 'utf8');
+      assert.equal(html.includes('<canvas'), false, `${rel} must not use <canvas>`);
+      assert.equal(html.includes("getContext('2d')"), false, `${rel} must not use 2D context`);
+      assert.equal(html.includes('drawImage'), false, `${rel} must not call drawImage`);
+      assert.equal(html.includes('requestAnimationFrame'), false, `${rel} must not spin rAF`);
+      assert.ok(html.includes('oggy-animations.png'), `${rel} must reference sprite sheet`);
+      assert.ok(html.includes('translate3d'), `${rel} must shift sprite via translate3d`);
+    }
+  });
 });

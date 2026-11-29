@@ -34,14 +34,29 @@
         radial-gradient(circle at 50% 85%, rgba(110, 231, 183, 0.12), transparent 65%),
         rgba(8, 12, 10, 0.55);
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
+      padding-bottom: 10px;
       overflow: hidden;
     }
-    #previewCanvas {
-      width: 180px;
-      height: 126px;
-      display: block;
+    .preview-viewport {
+      position: relative;
+      width: 148px;
+      height: 105px;
+      overflow: hidden;
+    }
+    #previewSheet {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 740px;
+      height: 1332px;
+      max-width: none;
+      max-height: none;
+      image-rendering: pixelated;
+      will-change: transform;
+      user-select: none;
+      pointer-events: none;
     }
     .hero-meta {
       display: flex;
@@ -217,7 +232,9 @@
       <div class="atrium-section-title">Atrium Buddy · Oggy</div>
       <div class="hero-card" style="margin-top: 10px;">
         <div class="preview-box">
-          <canvas id="previewCanvas"></canvas>
+          <div class="preview-viewport" id="previewViewport">
+            <img id="previewSheet" src="../oggy-animations.png" alt="" draggable="false" />
+          </div>
         </div>
         <div class="hero-meta">
           <div class="mood-row">
@@ -341,17 +358,19 @@
 
   <script src="../animator.js"></script>
   <script>
-    const previewCanvas = document.getElementById('previewCanvas');
-    const pg = previewCanvas.getContext('2d', { alpha: true });
+    const previewViewport = document.getElementById('previewViewport');
+    const previewSheet = document.getElementById('previewSheet');
     const previewAnim = window.OggyAnimator.createAnimator('idle');
+    const PREVIEW_W = 148;
+    const PREVIEW_SCALE = PREVIEW_W / window.OggyAnimator.SPRITE_SPEC.cellWidth;
 
-    const sheet = new Image();
-    let sheetReady = false;
-    sheet.onload = () => {
+    let sheetReady = !!(previewSheet.complete && previewSheet.naturalWidth > 0);
+    previewSheet.addEventListener('load', () => {
       sheetReady = true;
       previewAnim.markDirty();
-    };
-    sheet.src = '../oggy-animations.png';
+      renderPreviewFrame(true);
+      touchActive();
+    });
 
     let cfg = {
       enabled: true,
@@ -372,16 +391,32 @@
       quietSec: 0,
     };
 
-    function syncPreviewSize() {
-      const dpr = window.devicePixelRatio || 1;
-      const w = Math.floor(180 * dpr);
-      const h = Math.floor(126 * dpr);
-      if (previewCanvas.width !== w || previewCanvas.height !== h) {
-        previewCanvas.width = w;
-        previewCanvas.height = h;
+    let lastPreviewKey = '';
+    let lastPreviewH = 105;
+    let lastPreviewLabel = '';
+
+    function renderPreviewFrame(force = false) {
+      const info = previewAnim.getFrameInfo();
+      const label = `anim: ${info.anim} · ${info.posture}`;
+      if (label !== lastPreviewLabel) {
+        lastPreviewLabel = label;
+        document.getElementById('animLabel').textContent = label;
+      }
+      if (!sheetReady) return;
+      const { sx, sy, sh } = info.crop;
+      const drawH = Math.round(sh * PREVIEW_SCALE);
+      if (drawH !== lastPreviewH) {
+        lastPreviewH = drawH;
+        previewViewport.style.height = drawH + 'px';
+      }
+      const key = info.row + ':' + info.frame;
+      if (force || key !== lastPreviewKey) {
+        lastPreviewKey = key;
+        const offX = (-sx * PREVIEW_SCALE).toFixed(2);
+        const offY = (-sy * PREVIEW_SCALE).toFixed(2);
+        previewSheet.style.transform = `translate3d(${offX}px, ${offY}px, 0)`;
       }
     }
-    syncPreviewSize();
 
     function syncToggle(btn, on) {
       btn.classList.toggle('is-on', !!on);
@@ -440,6 +475,8 @@
         previewAnim.setDesiredState('idle');
       }
 
+      touchActive();
+
       const sig = payload.signals;
       if (sig) {
         const mean = Number(sig.meanDelta) || 0;
@@ -466,29 +503,48 @@
       }
     }
 
+    let previewTimer = null;
     let lastPreviewAt = performance.now();
-    function tickPreview(now) {
-      const dt = Math.max(0.001, Math.min(0.2, (now - lastPreviewAt) / 1000));
+    let lastActiveAt = 0;
+
+    function stopPreview() {
+      if (previewTimer !== null) {
+        clearTimeout(previewTimer);
+        previewTimer = null;
+      }
+    }
+
+    function touchActive() {
+      lastActiveAt = performance.now();
+      if (document.hidden) return;
+      if (previewTimer === null) {
+        lastPreviewAt = lastActiveAt;
+        previewTimer = setTimeout(tickPreview, 0);
+      }
+    }
+
+    function previewDelayMs(info) {
+      const spec = window.OggyAnimator.ROWS[info.anim];
+      const fps = info.anim === 'walk' ? 11.5 : (spec && spec.fps) || 4.5;
+      // Clamp <= 220ms so animator.step()'s 0.25s dt cap never slows slow animations.
+      return Math.max(85, Math.min(220, Math.round(1000 / fps)));
+    }
+
+    function tickPreview() {
+      previewTimer = null;
+      const now = performance.now();
+      if (document.hidden || now - lastActiveAt > 2500) {
+        return;
+      }
+      const dt = Math.max(0.001, Math.min(0.24, (now - lastPreviewAt) / 1000));
       lastPreviewAt = now;
       const changed = previewAnim.step(dt);
+      const dirty = previewAnim.consumeDirty();
       const info = previewAnim.getFrameInfo();
-      if (changed || previewAnim.consumeDirty()) {
-        document.getElementById('animLabel').textContent = `anim: ${info.anim} · ${info.posture}`;
-        pg.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-        if (sheetReady) {
-          const dpr = window.devicePixelRatio || 1;
-          const { sx, sy, sw, sh } = info.crop;
-          const drawW = 148 * dpr;
-          const drawH = drawW * (sh / sw);
-          const drawX = (previewCanvas.width - drawW) / 2;
-          const drawY = previewCanvas.height - drawH - 10 * dpr;
-          pg.save();
-          pg.imageSmoothingEnabled = false;
-          pg.drawImage(sheet, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
-          pg.restore();
-        }
+      if (changed || dirty) {
+        renderPreviewFrame(false);
       }
-      requestAnimationFrame(tickPreview);
+      previewTimer = setTimeout(tickPreview, previewDelayMs(info));
     }
 
     document.getElementById('enabledToggle').addEventListener('click', () => {
@@ -534,14 +590,25 @@
       if (!next || typeof next !== 'object') return;
       cfg = Object.assign({}, cfg, next);
       renderControls();
+      touchActive();
     }
 
+    document.addEventListener('pointerdown', touchActive);
+    document.addEventListener('click', touchActive);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopPreview();
+      } else {
+        touchActive();
+      }
+    });
     window.addEventListener('plugin:atrium-buddy:buddy-config', (e) => onConfig(e.detail));
     window.addEventListener('plugin:atrium-buddy:buddy-state', (e) => renderState(e.detail));
     window.addEventListener('plugin:atrium-buddy:stats', (e) => renderState(e.detail));
     window.addEventListener('atrium-pane-shown', () => {
-      syncPreviewSize();
       previewAnim.markDirty();
+      renderPreviewFrame(true);
+      touchActive();
       if (window.AtriumPlugin) window.AtriumPlugin.send('get', {});
     });
 
@@ -555,7 +622,7 @@
     }, 100);
 
     renderControls();
-    requestAnimationFrame(tickPreview);
+    renderPreviewFrame(true);
   </script>
 </body>
 </html>

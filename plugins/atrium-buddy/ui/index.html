@@ -11,31 +11,140 @@
       overflow: hidden;
       pointer-events: none;
     }
-    canvas {
-      display: block;
+    #stage {
+      position: relative;
       width: 100%;
       height: 100%;
+      overflow: hidden;
       pointer-events: none;
+    }
+    #actor {
+      position: absolute;
+      left: 0;
+      bottom: 4px;
+      will-change: transform;
+      pointer-events: none;
+    }
+    #shadow {
+      position: absolute;
+      left: 50%;
+      bottom: -2px;
+      height: 7px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+    #spriteFlip {
+      position: relative;
+      will-change: transform;
+      transform-origin: center center;
+      pointer-events: none;
+    }
+    #spriteViewport {
+      position: relative;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #sheet {
+      position: absolute;
+      left: 0;
+      top: 0;
+      max-width: none;
+      max-height: none;
+      image-rendering: pixelated;
+      will-change: transform;
+      pointer-events: none;
+      user-select: none;
+    }
+    #badge {
+      display: none;
+      position: absolute;
+      left: 50%;
+      bottom: 100%;
+      margin-bottom: 2px;
+      transform: translateX(-50%);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(10, 14, 12, 0.72);
+      border: 1px solid rgba(110, 231, 183, 0.4);
+      color: rgba(236, 248, 241, 0.95);
+      font-family: sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 12px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #zzz {
+      display: none;
+      position: absolute;
+      top: 22%;
+      width: 18px;
+      height: 24px;
+      pointer-events: none;
+    }
+    #zzz.on {
+      display: block;
+    }
+    #zzz span {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(226, 240, 232, 0.85);
+      animation: zzzFloat 2.1s linear infinite;
+    }
+    #zzz span.big {
+      font-size: 12px;
+      animation-delay: -1.05s;
+    }
+    @keyframes zzzFloat {
+      0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+      20%  { opacity: 0.85; }
+      75%  { opacity: 0.75; }
+      100% { opacity: 0; transform: translate3d(5px, -22px, 0); }
     }
   </style>
 </head>
 <body>
-  <canvas id="oggy" aria-hidden="true"></canvas>
+  <div id="stage" aria-hidden="true">
+    <div id="actor">
+      <div id="shadow"></div>
+      <div id="badge"></div>
+      <div id="zzz"><span>z</span><span class="big">Z</span></div>
+      <div id="spriteFlip">
+        <div id="spriteViewport">
+          <img id="sheet" src="../oggy-animations.png" alt="" draggable="false" />
+        </div>
+      </div>
+    </div>
+  </div>
   <script src="../animator.js"></script>
   <script>
-    const canvas = document.getElementById('oggy');
-    const g = canvas.getContext('2d', { alpha: true });
+    const stageEl = document.getElementById('stage');
+    const actorEl = document.getElementById('actor');
+    const shadowEl = document.getElementById('shadow');
+    const badgeEl = document.getElementById('badge');
+    const zzzEl = document.getElementById('zzz');
+    const spriteFlipEl = document.getElementById('spriteFlip');
+    const viewportEl = document.getElementById('spriteViewport');
+    const sheetEl = document.getElementById('sheet');
+
     const animator = window.OggyAnimator.createAnimator('idle');
     const SPEC = window.OggyAnimator.SPRITE_SPEC;
 
-    const sheet = new Image();
-    let sheetReady = false;
-    sheet.onload = () => {
+    let sheetReady = !!(sheetEl.complete && sheetEl.naturalWidth > 0);
+    sheetEl.addEventListener('load', () => {
       sheetReady = true;
       animator.markDirty();
-      forceRedraw = true;
-    };
-    sheet.src = '../oggy-animations.png';
+      forceSync = true;
+      wake();
+    });
 
     let cfg = {
       enabled: true,
@@ -54,26 +163,30 @@
       quietSec: 0,
     };
 
+    let stageW = Math.max(120, stageEl.clientWidth || window.innerWidth || 120);
     let posNormX = 0.85;
     let goalNormX = 0.85;
     let facing = -1; // 1 = right (native sprite), -1 = left
     let walkPauseUntil = 0;
     let nextIdleStrollAt = performance.now() + 7000;
     let excitedDir = -1;
-    let zPhase = 0;
-    let forceRedraw = true;
-    let lastDrawAt = 0;
-    let lastDrawnX = -999;
+    let forceSync = true;
 
-    function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      const w = Math.max(1, Math.floor((canvas.clientWidth || window.innerWidth || 1) * dpr));
-      const h = Math.max(1, Math.floor((canvas.clientHeight || window.innerHeight || 1) * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-        forceRedraw = true;
-      }
+    // Cached DOM state — avoid redundant style writes and layout invalidation.
+    let lastStageShown = null;
+    let lastOpacity = null;
+    let lastDrawW = -1;
+    let lastDrawH = -1;
+    let lastFrameKey = '';
+    let lastX = NaN;
+    let lastFlipKey = '';
+    let lastSleeping = null;
+    let lastZzzSide = null;
+    let lastBadgeKey = '';
+
+    function syncStageSize() {
+      stageW = Math.max(120, stageEl.clientWidth || window.innerWidth || 120);
+      forceSync = true;
     }
 
     function computeGoalForMood(nowMs) {
@@ -125,9 +238,8 @@
         (state.mood === 'curious' || state.mood === 'excited' || state.mood === 'idle');
 
       const dxNorm = goalNormX - posNormX;
-      const cssW = Math.max(120, canvas.clientWidth || window.innerWidth || 120);
       const spriteW = cfg.size || 128;
-      const walkSpanPx = Math.max(1, cssW - spriteW - 16);
+      const walkSpanPx = Math.max(1, stageW - spriteW - 16);
       const distPx = Math.abs(dxNorm) * walkSpanPx;
 
       let walking = false;
@@ -175,156 +287,182 @@
       return walking;
     }
 
-    function drawSleepingZzz(drawX, drawY, drawW, drawH, dpr) {
-      const info = animator.getFrameInfo();
-      if (info.anim !== 'sleep') return;
-      g.save();
-      g.font = `bold ${Math.round(11 * dpr)}px monospace`;
-      g.textAlign = 'center';
-      for (let i = 0; i < 2; i++) {
-        const t = (zPhase * 0.45 + i * 0.5) % 1;
-        const alpha = Math.sin(t * Math.PI) * 0.85 * (cfg.opacity ?? 1);
-        const zx = drawX + drawW * (facing > 0 ? 0.72 : 0.28) + Math.sin(t * 5 + i) * 4 * dpr;
-        const zy = drawY + drawH * 0.35 - t * 22 * dpr;
-        g.fillStyle = `rgba(226, 240, 232, ${alpha.toFixed(3)})`;
-        g.fillText(i === 0 ? 'z' : 'Z', zx, zy);
+    function applyDom(nowMs, info) {
+      const shown = !!(sheetReady && cfg.enabled !== false);
+      if (shown !== lastStageShown) {
+        lastStageShown = shown;
+        stageEl.style.display = shown ? 'block' : 'none';
       }
-      g.restore();
+      if (!shown) return;
+
+      const opacity = Math.max(0.5, Math.min(1.0, cfg.opacity ?? 1.0));
+      if (opacity !== lastOpacity) {
+        lastOpacity = opacity;
+        stageEl.style.opacity = String(opacity);
+      }
+
+      const { sx, sy, sw, sh } = info.crop;
+      const drawW = cfg.size || 128;
+      const scale = drawW / sw;
+      const drawH = Math.round(sh * scale);
+
+      if (drawW !== lastDrawW) {
+        lastDrawW = drawW;
+        actorEl.style.width = drawW + 'px';
+        viewportEl.style.width = drawW + 'px';
+        shadowEl.style.width = Math.round(drawW * 0.68) + 'px';
+        sheetEl.style.width = Math.round(SPEC.sheetWidth * scale) + 'px';
+        sheetEl.style.height = Math.round(SPEC.sheetHeight * scale) + 'px';
+      }
+      if (drawH !== lastDrawH) {
+        lastDrawH = drawH;
+        viewportEl.style.height = drawH + 'px';
+      }
+
+      const frameKey = info.row + ':' + info.frame + ':' + drawW;
+      if (frameKey !== lastFrameKey) {
+        lastFrameKey = frameKey;
+        const offX = (-sx * scale).toFixed(2);
+        const offY = (-sy * scale).toFixed(2);
+        sheetEl.style.transform = `translate3d(${offX}px, ${offY}px, 0)`;
+      }
+
+      const margin = 8;
+      const usableW = Math.max(0, stageW - drawW - margin * 2);
+      const rawX =
+        cfg.placement === 'floor'
+          ? margin + posNormX * usableW
+          : (stageW - drawW) / 2;
+      const drawX = Math.round(rawX * 2) / 2;
+      if (drawX !== lastX) {
+        lastX = drawX;
+        actorEl.style.transform = `translate3d(${drawX}px, 0, 0)`;
+      }
+
+      const hopping =
+        state.mood === 'excited' && !info.isTransition && info.posture === 'upright';
+      const hop = hopping ? Math.round(Math.abs(Math.sin(nowMs * 0.011)) * 8) / 2 : 0;
+      const flipKey = facing + ':' + hop;
+      if (flipKey !== lastFlipKey) {
+        lastFlipKey = flipKey;
+        spriteFlipEl.style.transform = `translate3d(0, ${-hop}px, 0) scaleX(${facing})`;
+      }
+
+      const sleeping = info.anim === 'sleep';
+      if (sleeping !== lastSleeping) {
+        lastSleeping = sleeping;
+        zzzEl.classList.toggle('on', sleeping);
+      }
+      if (sleeping && facing !== lastZzzSide) {
+        lastZzzSide = facing;
+        zzzEl.style.left = facing > 0 ? '66%' : '20%';
+      }
+
+      const badgeText = cfg.showMoodBadge
+        ? (state.overrideMood ? `${state.mood}*` : state.mood)
+        : '';
+      if (badgeText !== lastBadgeKey) {
+        lastBadgeKey = badgeText;
+        badgeEl.style.display = badgeText ? 'block' : 'none';
+        if (badgeText) badgeEl.textContent = badgeText;
+      }
     }
 
-    function drawMoodBadge(drawX, drawY, drawW, dpr) {
-      if (!cfg.showMoodBadge) return;
-      const label = state.overrideMood ? `${state.mood}*` : state.mood;
-      g.save();
-      g.font = `700 ${Math.round(10 * dpr)}px sans-serif`;
-      const padX = 7 * dpr;
-      const tw = g.measureText(label).width;
-      const bw = tw + padX * 2;
-      const bh = 16 * dpr;
-      const bx = Math.max(2 * dpr, Math.min(canvas.width - bw - 2 * dpr, drawX + (drawW - bw) / 2));
-      const by = Math.max(2 * dpr, drawY - bh - 2 * dpr);
-      g.fillStyle = 'rgba(10, 14, 12, 0.72)';
-      g.strokeStyle = 'rgba(110, 231, 183, 0.4)';
-      g.lineWidth = Math.max(1, dpr);
-      g.beginPath();
-      g.roundRect(bx, by, bw, bh, 8 * dpr);
-      g.fill();
-      g.stroke();
-      g.fillStyle = 'rgba(236, 248, 241, 0.95)';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(label.toUpperCase(), bx + bw / 2, by + bh / 2 + 0.5 * dpr);
-      g.restore();
+    function nextDelayMs(walking, info) {
+      const hopping =
+        state.mood === 'excited' && !info.isTransition && info.posture === 'upright';
+      if (walking || hopping) return 42;
+      if (info.isTransition) return 115;
+      // Keep stationary intervals <= 220ms so animator.step()'s 0.25s clamp never drifts.
+      if (info.anim === 'curious') return 180;
+      if (info.anim === 'sleep') return 200;
+      if (info.anim === 'lay') return 170;
+      return 220;
     }
 
-    function render(nowMs) {
-      if (!sheetReady || cfg.enabled === false) {
-        g.clearRect(0, 0, canvas.width, canvas.height);
+    let timerId = null;
+    let lastTick = performance.now();
+
+    function stopLoop() {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    }
+
+    function scheduleNext(delayMs) {
+      stopLoop();
+      if (document.hidden || cfg.enabled === false) return;
+      timerId = setTimeout(tick, delayMs);
+    }
+
+    function tick() {
+      timerId = null;
+      if (document.hidden || cfg.enabled === false) {
+        applyDom(performance.now(), animator.getFrameInfo());
         return;
       }
 
-      const dpr = window.devicePixelRatio || 1;
-      const info = animator.getFrameInfo();
-      const { sx, sy, sw, sh } = info.crop;
-      const drawW = (cfg.size || 128) * dpr;
-      const drawH = drawW * (sh / sw);
-      const margin = 8 * dpr;
-      const usableW = Math.max(0, canvas.width - drawW - margin * 2);
-      const drawX =
-        cfg.placement === 'floor'
-          ? margin + posNormX * usableW
-          : (canvas.width - drawW) / 2;
-
-      const hop =
-        state.mood === 'excited' && !info.isTransition && info.posture === 'upright'
-          ? Math.abs(Math.sin(nowMs * 0.011)) * 4 * dpr
-          : 0;
-      const drawY = Math.max(0, canvas.height - drawH - 4 * dpr - hop);
-
-      g.clearRect(0, 0, canvas.width, canvas.height);
-      g.save();
-      g.globalAlpha = Math.max(0.5, Math.min(1.0, cfg.opacity ?? 1.0));
-      g.imageSmoothingEnabled = false;
-
-      // Ground contact shadow
-      g.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      g.beginPath();
-      g.ellipse(
-        drawX + drawW * 0.5,
-        canvas.height - 4 * dpr,
-        drawW * 0.34,
-        3.5 * dpr,
-        0,
-        0,
-        Math.PI * 2
-      );
-      g.fill();
-
-      if (facing < 0) {
-        const cx = drawX + drawW / 2;
-        g.translate(cx, 0);
-        g.scale(-1, 1);
-        g.translate(-cx, 0);
-      }
-
-      g.drawImage(sheet, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
-      g.restore();
-
-      drawSleepingZzz(drawX, drawY, drawW, drawH, dpr);
-      drawMoodBadge(drawX, drawY, drawW, dpr);
-      lastDrawnX = drawX;
-    }
-
-    let lastTick = performance.now();
-    function loop(nowMs) {
-      const dtSec = Math.max(0.001, Math.min(0.2, (nowMs - lastTick) / 1000));
+      const nowMs = performance.now();
+      const dtSec = Math.max(0.001, Math.min(0.24, (nowMs - lastTick) / 1000));
       lastTick = nowMs;
 
-      if (cfg.enabled !== false) {
-        const walking = updateLocomotion(dtSec, nowMs);
-        const frameChanged = animator.step(dtSec);
-        const info = animator.getFrameInfo();
-        const sleepingParticles = info.anim === 'sleep';
-        if (sleepingParticles) zPhase += dtSec;
+      const walking = updateLocomotion(dtSec, nowMs);
+      const frameChanged = animator.step(dtSec);
+      const dirty = animator.consumeDirty();
+      const info = animator.getFrameInfo();
+      const hopping =
+        state.mood === 'excited' && !info.isTransition && info.posture === 'upright';
 
-        const posPx = posNormX * Math.max(1, canvas.width);
-        const movedEnough = Math.abs(posPx - lastDrawnX) >= 0.4;
-        const activeParticles = sleepingParticles && nowMs - lastDrawAt >= 65;
-        const excitedBounce = state.mood === 'excited' && nowMs - lastDrawAt >= 32;
-
-        if (
-          forceRedraw ||
-          frameChanged ||
-          animator.consumeDirty() ||
-          (walking && movedEnough) ||
-          activeParticles ||
-          excitedBounce
-        ) {
-          forceRedraw = false;
-          lastDrawAt = nowMs;
-          render(nowMs);
-        }
+      if (forceSync || frameChanged || dirty || walking || hopping) {
+        forceSync = false;
+        applyDom(nowMs, info);
       }
-      requestAnimationFrame(loop);
+
+      scheduleNext(nextDelayMs(walking, info));
+    }
+
+    function wake() {
+      lastTick = performance.now();
+      forceSync = true;
+      if (cfg.enabled === false) {
+        stopLoop();
+        applyDom(lastTick, animator.getFrameInfo());
+        return;
+      }
+      if (!document.hidden) {
+        scheduleNext(0);
+      }
     }
 
     function applyConfig(next) {
       if (!next || typeof next !== 'object') return;
       cfg = Object.assign({}, cfg, next);
-      resizeCanvas();
-      forceRedraw = true;
+      syncStageSize();
+      wake();
     }
 
     function applyState(next) {
       if (!next || typeof next !== 'object') return;
       state = Object.assign({}, state, next);
-      forceRedraw = true;
+      forceSync = true;
+      wake();
     }
 
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', () => {
+      syncStageSize();
+      wake();
+    });
     window.addEventListener('atrium-pane-shown', () => {
-      resizeCanvas();
-      forceRedraw = true;
+      syncStageSize();
+      wake();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        wake();
+      }
     });
     window.addEventListener('plugin:atrium-buddy:buddy-config', (e) => applyConfig(e.detail));
     window.addEventListener('plugin:atrium-buddy:buddy-state', (e) => applyState(e.detail));
@@ -337,8 +475,8 @@
       window.AtriumPlugin.send('get', {});
     }, 100);
 
-    resizeCanvas();
-    requestAnimationFrame(loop);
+    syncStageSize();
+    wake();
   </script>
 </body>
 </html>
