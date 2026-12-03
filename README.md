@@ -1,6 +1,8 @@
 # Atrium
 
-Nested Wayland/Xwayland compositor and Steam launch wrapper on Lotus (`@lotus-gui/core`). The shell, plugins, profile, and Steam/Game Mode wrapper are in this repo. Nest primitives (`createExternalAppPane`, `setGameMode`, host hotkeys) are in Lotus.
+Nested Wayland/Xwayland compositor and Steam launch wrapper built with Lotus ([@lotus-gui/core](https://github.com/1Jamie/project-lotus)). The shell, plugins, profile, and Steam/Game Mode wrapper are in this repo. Nest primitives (`createExternalAppPane`, `setGameMode`, host hotkeys) are in Lotus.
+
+most of this project work is currently in the https://github.com/1Jamie/project-lotus/tree/v0.5.0-devel branch as i work towards 0.5.0 of lotus and 0.5.0 of atrium, will be based on release of lotus once the next version of lotus is released. The idea is we seperate the architectural pieces so atrium can be modified and built on top of without having to mess with the rust internals. the presentation, design and UX are all inside atrium while the primatives live inside of lotus like the wayland server. The goal is to leave the compositor composable from node and plugins to be authorable without having to dig into rust.
 
 This is the `0.5.0-devel` prerelease, same line as Lotus `0.5.0-devel`. It is not a stable release.
 
