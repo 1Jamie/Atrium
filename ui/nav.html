@@ -32,28 +32,18 @@
       transition: border-color var(--atrium-motion-accent);
     }
     .row {
-      appearance: none;
       flex: 1 1 0;
       min-height: 48px;
-      border: 0;
       border-bottom: 1px solid var(--atrium-border-subtle);
       background: transparent;
       color: var(--atrium-text-muted);
-      font: inherit;
-      font-size: var(--atrium-text-secondary);
-      font-weight: 700;
-      cursor: pointer;
       display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 14px;
-      text-align: left;
+      align-items: stretch;
       position: relative;
-      transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
+      transition: background 0.12s ease, color 0.12s ease;
     }
     .row:last-child { border-bottom: 0; }
-    .row:hover:not(:disabled) { color: var(--atrium-text); background: rgba(255,255,255,0.04); }
-    .row:active:not(:disabled) { transform: scale(0.97); }
+    .row:hover:not(.empty) { color: var(--atrium-text); background: rgba(255,255,255,0.04); }
     .row.active {
       color: var(--atrium-accent);
       background: var(--atrium-accent-soft);
@@ -67,6 +57,61 @@
       width: 3px;
       border-radius: 0 2px 2px 0;
       background: var(--atrium-tab-indicator);
+    }
+    .row-main {
+      appearance: none;
+      flex: 1 1 auto;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: var(--atrium-text-secondary);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      text-align: left;
+      transition: transform 0.1s ease;
+    }
+    .row-main:active:not(:disabled) { transform: scale(0.97); }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-right: 6px;
+      flex: 0 0 auto;
+    }
+    .row-action-btn {
+      appearance: none;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 10px;
+      border-radius: var(--atrium-radius-sm, 8px);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    }
+    .row-action-btn:hover {
+      color: var(--atrium-text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .row-action-btn:active { transform: scale(0.95); }
+    .row-action-btn.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
     }
     .row .icon {
       width: 22px;
@@ -183,30 +228,54 @@
           continue;
         }
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'row';
+        const rowEl = document.createElement('div');
+        rowEl.className = 'row';
         if (c.type === 'empty') {
-          btn.classList.add('empty');
-          btn.tabIndex = -1;
-          btn.disabled = true;
+          rowEl.classList.add('empty');
         } else if (c.type === 'plugin') {
-          if (c.active) btn.classList.add('active');
+          if (c.active) rowEl.classList.add('active');
+          const mainBtn = document.createElement('button');
+          mainBtn.type = 'button';
+          mainBtn.className = 'row-main';
           const ic = document.createElement('span');
           ic.className = 'icon';
           ic.textContent = c.icon || iconFor(c.label);
           const lb = document.createElement('span');
           lb.className = 'label';
           lb.textContent = c.label || c.key || '';
-          btn.appendChild(ic);
-          btn.appendChild(lb);
-          btn.addEventListener('click', (ev) => {
+          mainBtn.appendChild(ic);
+          mainBtn.appendChild(lb);
+          mainBtn.addEventListener('click', (ev) => {
             ev.preventDefault();
             const ipc = lotusIpc();
             if (ipc?.send && c.key) ipc.send('atrium-shell-button', 'dock:' + c.key);
           });
+          rowEl.appendChild(mainBtn);
+
+          const actions = Array.isArray(c.actions) ? c.actions : [];
+          if (actions.length > 0) {
+            const actionsWrap = document.createElement('div');
+            actionsWrap.className = 'row-actions';
+            for (const a of actions) {
+              const actBtn = document.createElement('button');
+              actBtn.type = 'button';
+              actBtn.className = 'row-action-btn' + (a.active ? ' on' : '');
+              actBtn.title = a.title || a.label || '';
+              actBtn.setAttribute('aria-label', a.title || a.label || '');
+              actBtn.setAttribute('aria-pressed', a.active ? 'true' : 'false');
+              actBtn.textContent = a.icon || a.label || '';
+              actBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const ipc = lotusIpc();
+                if (ipc?.send) ipc.send('atrium-shell-button', 'tab-action:' + a.id);
+              });
+              actionsWrap.appendChild(actBtn);
+            }
+            rowEl.appendChild(actionsWrap);
+          }
         }
-        clusterEl.appendChild(btn);
+        clusterEl.appendChild(rowEl);
       }
     }
 

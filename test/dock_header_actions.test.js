@@ -36,9 +36,16 @@ describe('dock headerActions', () => {
     assert.equal(slot.headerActions.length, 1);
     assert.equal(slot.headerActions[0].id, 'settings');
 
+    const nav = dock.navChrome();
+    assert.equal(nav.rows[0].type, 'plugin');
+    assert.equal(nav.rows[0].actions.length, 1);
+    assert.equal(nav.rows[0].actions[0].id, 'discord-sidecar:app:settings');
+    assert.equal(nav.rows[0].actions[0].icon, '⚙');
+
     const prevPushes = chromePushes;
     dock.updateSlot('discord-sidecar:app', { headerActions: [] });
     assert.equal(slot.headerActions.length, 0);
+    assert.equal(dock.navChrome().rows[0].actions.length, 0);
     assert.equal(chromePushes, prevPushes + 1);
   });
 });

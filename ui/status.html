@@ -120,43 +120,6 @@
       background: #4ade80;
       box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
     }
-    .tab-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-    }
-    .tab-actions[hidden] { display: none; }
-    .tab-action-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 11px;
-      border-radius: 999px;
-      border: 1px solid var(--atrium-border-subtle);
-      background: rgba(0, 0, 0, 0.35);
-      color: var(--atrium-text-muted);
-      font-family: var(--atrium-font-sans);
-      font-size: var(--atrium-text-section);
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      cursor: pointer;
-      pointer-events: auto;
-    }
-    .tab-action-btn:hover {
-      color: var(--atrium-text);
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .tab-action-btn:active { transform: scale(0.97); }
-    .tab-action-btn.on {
-      color: var(--atrium-accent);
-      border-color: var(--atrium-accent-border);
-      background: var(--atrium-accent-soft);
-    }
     .chip-scale {
       color: var(--atrium-accent);
       border-color: var(--atrium-accent-border);
@@ -290,7 +253,6 @@
           <span class="dot" id="chatDot" aria-hidden="true"></span>
           <span id="tabLabel">—</span>
         </span>
-        <span class="tab-actions" id="tabActions" hidden></span>
         <span class="chip chip-scale" id="scaleChip">OFF</span>
         <span class="chip chip-res" id="resChip">
           <span class="from" id="resFrom">—</span>
@@ -361,7 +323,6 @@
     let status = {};
     let game = 'game';
     let accent = 'perf';
-    let lastTabActionsSig = '';
 
     function lotusIpc() {
       return window.lotus?.ipc || window.lotus || null;
@@ -386,37 +347,11 @@
       return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     }
 
-    function renderTabActions(actions) {
-      const list = Array.isArray(actions) ? actions : [];
-      const sig = list
-        .map((a) => `${a.id}|${a.label || ''}|${a.icon || ''}|${a.active ? 1 : 0}`)
-        .join(';;');
-      if (sig === lastTabActionsSig) return;
-      lastTabActionsSig = sig;
-      tabActionsEl.textContent = '';
-      tabActionsEl.hidden = list.length === 0;
-      for (const a of list) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tab-action-btn atrium-press' + (a.active ? ' on' : '');
-        btn.title = a.title || a.label || '';
-        btn.setAttribute('aria-pressed', a.active ? 'true' : 'false');
-        btn.textContent = a.icon ? `${a.icon} ${a.label || ''}`.trim() : (a.label || '');
-        btn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          const ipc = lotusIpc();
-          if (ipc?.send) ipc.send('atrium-shell-button', 'tab-action:' + a.id);
-        });
-        tabActionsEl.appendChild(btn);
-      }
-    }
-
     function renderStatus() {
       document.body.classList.toggle('game-mode', mode === 'game');
       document.body.setAttribute('data-accent', accent || 'perf');
       titleEl.textContent = game || 'Atrium';
       tabLabelEl.textContent = status.tabLabel || '—';
-      renderTabActions(status.tabActions);
 
       scaleChip.textContent = status.upscale || 'OFF';
       const from = dimLabel(status.width, status.height);
