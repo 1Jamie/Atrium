@@ -73,10 +73,46 @@ async function activate(ctx) {
   await ctx.registerContribution({
     id: 'settings',
     label: 'Crosshair',
+    icon: '⊕',
     sortKey: 90,
     content: { kind: 'servo', entry: 'ui/settings.html' },
     input: { mode: 'pointer' },
   });
+
+  if (typeof ctx.registerAction === 'function') {
+    const COLOR_PALETTE = ['#ffffff', '#39ff14', '#ff3355', '#7dd3fc', '#fbbf24'];
+    const COLOR_NAMES = {
+      '#ffffff': 'WHT',
+      '#39ff14': 'GRN',
+      '#ff3355': 'RED',
+      '#7dd3fc': 'SKY',
+      '#fbbf24': 'AMB',
+    };
+    ctx.registerAction({
+      id: 'toggle',
+      label: 'Crosshair',
+      icon: '⊕',
+      badge: () => (cfg.enabled ? 'ON' : 'OFF'),
+      onTap() {
+        cfg = normalize(Object.assign({}, cfg, { enabled: !cfg.enabled }));
+        ctx.storage.set('crosshair', cfg);
+        push();
+      },
+    });
+    ctx.registerAction({
+      id: 'color',
+      label: 'Crosshair Color',
+      icon: '◈',
+      badge: () => COLOR_NAMES[cfg.color] || 'CLR',
+      onTap() {
+        const idx = COLOR_PALETTE.indexOf(cfg.color);
+        const nextColor = COLOR_PALETTE[(idx + 1) % COLOR_PALETTE.length];
+        cfg = normalize(Object.assign({}, cfg, { color: nextColor }));
+        ctx.storage.set('crosshair', cfg);
+        push();
+      },
+    });
+  }
 
   setTimeout(push, 400);
   ctx.log('static-crosshair active');

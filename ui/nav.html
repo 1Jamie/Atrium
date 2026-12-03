@@ -21,7 +21,7 @@
       display: flex;
       flex-direction: column;
       background: var(--atrium-bg);
-      border: 1px solid var(--atrium-accent-border);
+      border: 1px solid var(--atrium-border);
       border-top: none;
       border-radius: 0 0 var(--atrium-radius) var(--atrium-radius);
       box-shadow: var(--atrium-highlight-top);
@@ -66,7 +66,7 @@
       bottom: 10px;
       width: 3px;
       border-radius: 0 2px 2px 0;
-      background: var(--atrium-accent);
+      background: var(--atrium-tab-indicator);
     }
     .row .icon {
       width: 22px;
@@ -134,9 +134,12 @@
 
     function iconFor(label) {
       const s = String(label || '').toLowerCase();
-      if (s.includes('chat') || s.includes('discord')) return '💬';
+      if (s.includes('chat') || s.includes('discord')) return '▤';
       if (s.includes('scal')) return '◈';
+      if (s.includes('edge') || s.includes('gestur')) return '◧';
       if (s.includes('perf')) return '◉';
+      if (s.includes('crosshair')) return '⊕';
+      if (s.includes('oggy') || s.includes('buddy')) return '◆';
       if (s.includes('sign')) return '✎';
       return '▣';
     }
@@ -223,5 +226,6 @@
     if (eventSource) eventSource.on('atrium-shell-chrome', onShellChrome);
     render();
   </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
 </body>
 </html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Actions</title>
+  <link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+      font-family: var(--atrium-font-sans);
+      color: var(--atrium-text);
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: auto;
+    }
+    .backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+    }
+    .modal {
+      position: relative;
+      z-index: 1;
+      width: min(480px, 92vw);
+      max-height: min(600px, 84vh);
+      display: flex;
+      flex-direction: column;
+      background: var(--atrium-bg);
+      border: 1px solid var(--atrium-border);
+      border-radius: var(--atrium-radius);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6), var(--atrium-highlight-top);
+      backdrop-filter: var(--atrium-blur);
+      -webkit-backdrop-filter: var(--atrium-blur);
+      overflow: hidden;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--atrium-border-subtle);
+      flex: 0 0 auto;
+    }
+    .head-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .head h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .count-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--atrium-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--atrium-accent);
+      background: var(--atrium-accent-soft);
+      border: 1px solid var(--atrium-accent-border);
+    }
+    .close-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .close-btn:hover { color: var(--atrium-text); background: rgba(255, 255, 255, 0.08); }
+
+    .body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--atrium-text-dim);
+      line-height: 1.4;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-card);
+    }
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .row-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      color: var(--atrium-accent);
+      background: var(--atrium-accent-soft);
+      border: 1px solid var(--atrium-accent-border);
+      flex: 0 0 auto;
+    }
+    .row-copy {
+      min-width: 0;
+    }
+    .row-copy strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .row-copy span {
+      display: block;
+      font-size: 11px;
+      font-family: var(--atrium-font-mono);
+      color: var(--atrium-text-dim);
+    }
+    .pin-btn {
+      appearance: none;
+      height: 32px;
+      min-width: 78px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .pin-btn:hover { color: var(--atrium-text); background: rgba(255, 255, 255, 0.08); }
+    .pin-btn.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+    .empty {
+      padding: 24px 0;
+      text-align: center;
+      color: var(--atrium-text-dim);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body data-accent="perf">
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Quick Actions">
+    <div class="backdrop" id="backdrop"></div>
+    <div class="modal">
+      <header class="head">
+        <div class="head-title">
+          <h1>Quick Actions</h1>
+          <span class="count-pill" id="countPill">0 / 5</span>
+        </div>
+        <button type="button" class="close-btn atrium-press" id="closeBtn" aria-label="Close">✕</button>
+      </header>
+      <div class="body">
+        <p class="note">Pin up to 5 plugin actions to the Actions socket. Pinning a 6th replaces the oldest slot.</p>
+        <div class="list" id="list"></div>
+        <div class="empty" id="empty" hidden>No plugin quick actions registered.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const countEl = document.getElementById('countPill');
+    let state = { open: false, pinned: [], actions: [] };
+
+    function lotusIpc() {
+      return window.lotus?.ipc || window.lotus || null;
+    }
+
+    function sendIpc(channel, payload) {
+      const ipc = lotusIpc();
+      if (ipc?.send) ipc.send(channel, payload);
+    }
+
+    function closePicker() {
+      sendIpc('atrium-hotbar-picker-close', {});
+    }
+
+    function render() {
+      const pinned = Array.isArray(state.pinned) ? state.pinned : [];
+      const actions = Array.isArray(state.actions) ? state.actions : [];
+      countEl.textContent = `${pinned.length} / 5`;
+      listEl.textContent = '';
+      emptyEl.hidden = actions.length > 0;
+
+      for (const a of actions) {
+        const row = document.createElement('div');
+        row.className = 'row';
+
+        const left = document.createElement('div');
+        left.className = 'row-left';
+
+        const ic = document.createElement('span');
+        ic.className = 'row-icon';
+        ic.textContent = a.icon || '◈';
+
+        const copy = document.createElement('div');
+        copy.className = 'row-copy';
+        const title = document.createElement('strong');
+        title.textContent = a.label || a.id;
+        const meta = document.createElement('span');
+        meta.textContent = a.badge ? `${a.pluginId} · ${a.badge}` : a.pluginId;
+        copy.append(title, meta);
+
+        left.append(ic, copy);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pin-btn' + (a.pinned ? ' on' : '');
+        btn.textContent = a.pinned ? 'Pinned ✓' : 'Add';
+        btn.setAttribute('aria-pressed', a.pinned ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          sendIpc('atrium-hotbar-pin', { id: a.id, pinned: !a.pinned });
+        });
+
+        row.append(left, btn);
+        listEl.appendChild(row);
+      }
+    }
+
+    function onState(next) {
+      if (!next || typeof next !== 'object') return;
+      state = { ...state, ...next };
+      render();
+    }
+
+    document.getElementById('backdrop').addEventListener('click', closePicker);
+    document.getElementById('closeBtn').addEventListener('click', closePicker);
+
+    window.addEventListener('atrium-hotbar-picker-state', (e) => onState(e.detail));
+    const src = window.lotus?.on
+      ? window.lotus
+      : window.lotus?.ipc?.on
+        ? window.lotus.ipc
+        : null;
+    if (src) src.on('atrium-hotbar-picker-state', onState);
+    try {
+      const ipc = lotusIpc();
+      if (ipc && typeof ipc._connectWs === 'function') ipc._connectWs();
+    } catch (_) {}
+
+    render();
+  </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+  <script src="lotus-resource://localhost/ui/drag_scroll.js"></script>
+</body>
+</html>

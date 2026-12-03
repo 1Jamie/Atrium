@@ -16,6 +16,7 @@
 
   --atrium-border: var(--atrium-accent-border);
   --atrium-border-subtle: rgba(255, 255, 255, 0.12);
+  --atrium-tab-indicator: var(--atrium-accent);
   --atrium-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --atrium-primary: var(--atrium-accent);
   --atrium-primary-soft: var(--atrium-accent-soft);
@@ -68,6 +69,63 @@
   --atrium-accent: var(--atrium-accent-perf);
   --atrium-accent-soft: rgba(45, 212, 191, 0.16);
   --atrium-accent-border: rgba(45, 212, 191, 0.35);
+}
+
+/* Theme 2: Adwaita Matte Slate + Armoury Crimson/Amber Signature */
+:root[data-theme="theme2"],
+[data-theme="theme2"],
+:root[data-theme="theme2"] [data-accent],
+[data-theme="theme2"] [data-accent] {
+  --atrium-bg: #18181c;
+  --atrium-bg-elevated: #242428;
+  --atrium-bg-card: #242428;
+  --atrium-bg-recess: #121214;
+
+  /* Unified accent hierarchy: Amber for controls, Crimson for tab/mode signature */
+  --atrium-accent: #ffb703;
+  --atrium-accent-soft: rgba(255, 183, 3, 0.16);
+  --atrium-accent-border: rgba(255, 183, 3, 0.38);
+  --atrium-accent-crimson: #e63946;
+  --atrium-tab-indicator: #e63946;
+
+  --atrium-border: rgba(255, 255, 255, 0.12);
+  --atrium-border-subtle: rgba(255, 255, 255, 0.12);
+  --atrium-highlight-top: none;
+  --atrium-primary: #e63946;
+  --atrium-primary-soft: rgba(230, 57, 70, 0.16);
+  --atrium-warm: #ffb703;
+  --atrium-warm-soft: rgba(255, 183, 3, 0.16);
+  --atrium-danger: #e63946;
+  --atrium-info: rgba(255, 255, 255, 0.65);
+
+  --atrium-text: rgba(255, 255, 255, 0.92);
+  --atrium-text-muted: rgba(255, 255, 255, 0.65);
+  --atrium-text-dim: rgba(255, 255, 255, 0.48);
+
+  --atrium-radius: 16px;
+  --atrium-radius-sm: 8px;
+  --atrium-blur: none;
+  --atrium-glass: #18181c;
+  --atrium-glass-border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="theme2"] .atrium-stage,
+:root[data-theme="theme2"] .atrium-panel,
+[data-theme="theme2"] .atrium-stage,
+[data-theme="theme2"] .atrium-panel {
+  border-color: var(--atrium-border);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-theme="theme2"] .atrium-stage::before,
+:root[data-theme="theme2"] .atrium-stage::after,
+:root[data-theme="theme2"] .atrium-ticks::before,
+:root[data-theme="theme2"] .atrium-ticks::after,
+:root[data-theme="theme2"] .atrium-ticks-bl,
+:root[data-theme="theme2"] .atrium-ticks-br {
+  display: none;
 }
 
 @media (max-height: 800px) {

@@ -14,6 +14,7 @@
   let didDrag = false;
   let clearDragTimer = null;
   let momentumRaf = 0;
+  let lastTouchMs = 0;
 
   function cancelMomentum() {
     if (momentumRaf) {
@@ -111,8 +112,19 @@
   }
 
   window.addEventListener(
+    'touchstart',
+    () => {
+      lastTouchMs = performance.now();
+      cancelMomentum();
+      endDrag(false);
+    },
+    { passive: true, capture: true }
+  );
+
+  window.addEventListener(
     'mousedown',
     (e) => {
+      if (performance.now() - lastTouchMs < 400) return;
       cancelMomentum();
       if (e.button !== 0) return;
       const target =

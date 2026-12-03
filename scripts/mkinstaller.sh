@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Atrium-<ver>-x86_64.AppImage: bash header + tar.xz. Not a FUSE AppImage.
+# Build atrium-installer-<ver>-x86_64.AppImage: bash header + tar.xz. Not a FUSE AppImage.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -7,7 +7,7 @@ VERSION="$(node -p "require('${ROOT}/package.json').version")"
 STAGE="$(mktemp -d)"
 HEADER="$(mktemp)"
 PAYLOAD="$(mktemp)"
-OUT="${1:-${ROOT}/dist/Atrium-${VERSION}-x86_64.AppImage}"
+OUT="${1:-${ROOT}/dist/atrium-installer-${VERSION}-x86_64.AppImage}"
 
 cleanup() {
   rm -rf "$STAGE" "$HEADER" "$PAYLOAD"

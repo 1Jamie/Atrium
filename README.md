@@ -6,19 +6,19 @@ This is the `0.5.0-devel` prerelease, same line as Lotus `0.5.0-devel`. It is no
 
 ## Install
 
-Download `Atrium-0.5.0-devel-x86_64.AppImage` from the [prerelease](https://github.com/1Jamie/Atrium/releases/tag/v0.5.0-devel). The file is a bash header plus a `tar.xz`. It is not a FUSE AppImage.
+Download `atrium-installer-0.5.0-devel-x86_64.AppImage` from the [prerelease](https://github.com/1Jamie/Atrium/releases/tag/v0.5.0-devel). The file is a bash header plus a `tar.xz`. It is not a FUSE AppImage — you run it only to install or uninstall Atrium.
 
 ```bash
-chmod +x Atrium-0.5.0-devel-x86_64.AppImage
-./Atrium-0.5.0-devel-x86_64.AppImage
+chmod +x atrium-installer-0.5.0-devel-x86_64.AppImage
+./atrium-installer-0.5.0-devel-x86_64.AppImage
 ```
 
 That extracts into `~/.local/share/atrium`. If `~/.local/bin/atrium` is missing, or it already points at an Atrium install, the installer links it there. If that path is some other program, the installer leaves it alone and prints a note. No root. No `.desktop` file.
 
 ```bash
-./Atrium-0.5.0-devel-x86_64.AppImage --prefix ~/.local/share/atrium
-./Atrium-0.5.0-devel-x86_64.AppImage --uninstall
-./Atrium-0.5.0-devel-x86_64.AppImage --uninstall --purge
+./atrium-installer-0.5.0-devel-x86_64.AppImage --prefix ~/.local/share/atrium
+./atrium-installer-0.5.0-devel-x86_64.AppImage --uninstall
+./atrium-installer-0.5.0-devel-x86_64.AppImage --uninstall --purge
 ```
 
 `--purge` also deletes `~/.config/lotus-atrium` and `~/.cache/lotus-atrium`.

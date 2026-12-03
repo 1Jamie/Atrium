@@ -100,7 +100,7 @@ done
 command -v node >/dev/null || die "node is required"
 command -v npm >/dev/null || die "npm is required"
 
-APPIMAGE="${ATRIUM_ROOT}/dist/Atrium-${VERSION}-x86_64.AppImage"
+APPIMAGE="${ATRIUM_ROOT}/dist/atrium-installer-${VERSION}-x86_64.AppImage"
 CHAIN_STARTED=$(date +%s)
 STEP_NUM=0
 STEP_STARTED=$CHAIN_STARTED

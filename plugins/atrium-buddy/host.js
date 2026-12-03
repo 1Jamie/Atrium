@@ -201,6 +201,7 @@ async function activate(ctx) {
   await ctx.registerContribution({
     id: 'settings',
     label: 'Oggy',
+    icon: '◆',
     sortKey: 95,
     content: { kind: 'servo', entry: 'ui/settings.html' },
     input: { mode: 'pointer' },
@@ -211,6 +212,23 @@ async function activate(ctx) {
       }
     },
   });
+
+  if (typeof ctx.registerAction === 'function') {
+    ctx.registerAction({
+      id: 'toggle',
+      label: 'Oggy',
+      icon: '◆',
+      badge: () => (cfg.enabled ? 'ON' : 'OFF'),
+      onTap() {
+        cfg = normalizeConfig(Object.assign({}, cfg, { enabled: !cfg.enabled }));
+        ctx.storage.set('buddy', cfg);
+        syncOverlayRect();
+        syncProbeSubscription();
+        pushConfig();
+        pushState(true);
+      },
+    });
+  }
 
   ctx.ipc.on('get', () => {
     pushConfig();

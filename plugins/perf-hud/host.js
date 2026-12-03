@@ -535,9 +535,49 @@ async function activate(ctx) {
     await ctx.registerContribution({
       id: 'tab',
       label: 'Perf',
+      icon: '◉',
       sortKey: 80,
       content: { kind: 'servo', entry: 'ui/index.html' },
       input: { mode: 'pointer' },
+    });
+  }
+
+  if (typeof ctx.registerAction === 'function') {
+    ctx.registerAction({
+      id: 'toggle',
+      label: 'Perf Pill',
+      icon: '◉',
+      badge: () => (overlayFields.showPill !== false ? 'ON' : 'OFF'),
+      onTap() {
+        overlayFields = normalizeOverlayFields({
+          ...overlayFields,
+          showPill: overlayFields.showPill === false,
+        });
+        ctx.storage.set('overlayFields', overlayFields);
+        broadcastConfig();
+      },
+    });
+    ctx.registerAction({
+      id: 'detail',
+      label: 'Perf Detail',
+      icon: '▤',
+      badge: () => (overlayFields.cpu || overlayFields.ram || overlayFields.lows ? 'FULL' : 'MIN'),
+      onTap() {
+        const isFull = !!(overlayFields.cpu || overlayFields.ram || overlayFields.lows);
+        overlayFields = normalizeOverlayFields({
+          ...overlayFields,
+          fps: true,
+          frametime: true,
+          lows: !isFull,
+          cpu: !isFull,
+          ram: !isFull,
+          self: !isFull,
+          pool: !isFull,
+          surf: !isFull,
+        });
+        ctx.storage.set('overlayFields', overlayFields);
+        broadcastConfig();
+      },
     });
   }
 

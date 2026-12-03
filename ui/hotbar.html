@@ -14,17 +14,64 @@
       font-family: var(--atrium-font-sans);
       color: var(--atrium-text);
     }
-    body.game-mode .socket { display: none !important; }
-    .socket {
+    body.game-mode .wrap { display: none !important; }
+    .wrap {
       width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: stretch;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+    .corner-rail {
+      width: 36px;
+      flex: 0 0 36px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding-top: 6px;
+      padding-left: 2px;
+      pointer-events: none;
+    }
+    .gear-btn {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border);
+      background: var(--atrium-bg);
+      color: var(--atrium-text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      backdrop-filter: var(--atrium-blur);
+      -webkit-backdrop-filter: var(--atrium-blur);
+      transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+    }
+    .gear-btn svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+    .gear-btn:hover { color: var(--atrium-text); background: var(--atrium-bg-elevated); }
+    .gear-btn:active { transform: scale(0.95); }
+    .gear-btn.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+
+    .socket {
+      flex: 1 1 auto;
+      min-width: 0;
       height: 100%;
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      justify-content: flex-end;
-      gap: 0;
       background: var(--atrium-bg);
-      border: 1px solid var(--atrium-accent-border);
+      border: 1px solid var(--atrium-border);
       border-top: none;
       border-radius: 0 0 var(--atrium-radius) var(--atrium-radius);
       box-shadow: var(--atrium-highlight-top);
@@ -33,125 +80,307 @@
       overflow: hidden;
       pointer-events: auto;
       transition: border-color var(--atrium-motion-accent);
-      /* Dock stays put on panel open — no rise animation */
     }
     .slot {
       appearance: none;
       flex: 1 1 0;
-      min-height: 48px;
+      min-height: 0;
+      padding: 0 12px;
       border: 0;
       border-bottom: 1px solid var(--atrium-border-subtle);
       background: transparent;
       color: var(--atrium-text);
       font: inherit;
-      font-size: 18px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      gap: 6px;
       position: relative;
       transition: background 0.12s ease, transform 0.1s ease;
     }
     .slot:last-child { border-bottom: 0; }
-    .slot:hover { background: rgba(255,255,255,0.05); }
-    .slot:active { transform: scale(0.97); }
-    .slot.plus {
-      color: var(--atrium-accent);
-      border: 1.5px dashed var(--atrium-accent-border);
-      margin: 10px;
-      border-radius: var(--atrium-radius-pill);
-      flex: 0 0 64px;
-      min-height: 64px;
-    }
-    .slot .badge {
-      position: absolute;
-      top: 8px;
-      right: 14px;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: 9px;
-      font-size: 11px;
-      font-weight: 800;
-      background: var(--atrium-accent);
-      color: #052e1c;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .hint {
-      flex: 1 1 auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: var(--atrium-text-secondary);
-      color: var(--atrium-text-dim);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      font-weight: 650;
+    .slot:hover:not(.empty) { background: rgba(255,255,255,0.05); }
+    .slot:active:not(.empty):not(.editing) { transform: scale(0.97); }
+    .slot.empty {
+      cursor: default;
       pointer-events: none;
     }
+    .slot.plus {
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--atrium-accent);
+    }
+    .slot.plus-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: calc(100% - 12px);
+      border-radius: var(--atrium-radius-pill);
+      border: 1.5px dashed var(--atrium-accent-border);
+    }
+    .slot .slot-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+      text-align: left;
+    }
+    .slot .slot-icon {
+      width: 18px;
+      text-align: center;
+      font-size: 15px;
+      flex: 0 0 auto;
+      color: var(--atrium-accent);
+    }
+    .slot .slot-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .slot .badge {
+      flex: 0 0 auto;
+      min-width: 24px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-family: var(--atrium-font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--atrium-accent-soft);
+      border: 1px solid var(--atrium-accent-border);
+      color: var(--atrium-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Edit mode: drag-to-reorder + X remove */
+    .slot.editing {
+      cursor: grab;
+      padding: 0 8px 0 10px;
+    }
+    .slot.editing.dragging {
+      background: var(--atrium-accent-soft);
+      cursor: grabbing;
+    }
+    .drag-grip {
+      flex: 0 0 auto;
+      font-size: 14px;
+      color: var(--atrium-text-dim);
+      letter-spacing: -2px;
+      margin-right: 2px;
+    }
+    .rm-btn {
+      appearance: none;
+      flex: 0 0 26px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rm-btn:hover { background: rgba(239, 68, 68, 0.3); color: #fff; }
   </style>
 </head>
 <body class="game-mode" data-accent="perf">
-  <div class="socket" id="socket"></div>
+  <div class="wrap">
+    <div class="corner-rail">
+      <button type="button" class="gear-btn" id="gearBtn" title="Manage quick actions" aria-label="Manage quick actions" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="socket" id="socket"></div>
+  </div>
   <script>
+    const MAX_SLOTS = 5;
     const socket = document.getElementById('socket');
+    const gearBtn = document.getElementById('gearBtn');
     let mode = 'game';
     let hotbar = { slots: [] };
     let accent = 'perf';
+    let editMode = false;
+    let dragState = null;
 
     function lotusIpc() {
       return window.lotus?.ipc || window.lotus || null;
     }
 
+    function sendIpc(channel, payload) {
+      const ipc = lotusIpc();
+      if (ipc?.send) ipc.send(channel, payload);
+    }
+
+    function clientYFromEvent(ev) {
+      if (ev.touches && ev.touches.length) return ev.touches[0].clientY;
+      if (ev.changedTouches && ev.changedTouches.length) return ev.changedTouches[0].clientY;
+      return ev.clientY;
+    }
+
+    function beginReorderDrag(idx, ev) {
+      if (!editMode) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.rm-btn')) return;
+      ev.preventDefault();
+      dragState = { idx, startY: clientYFromEvent(ev) };
+      render();
+    }
+
+    function moveReorderDrag(ev) {
+      if (!dragState || !editMode) return;
+      const slots = Array.isArray(hotbar.slots) ? hotbar.slots.slice(0, MAX_SLOTS) : [];
+      if (slots.length < 2) return;
+      const rowH = socket.clientHeight / MAX_SLOTS;
+      if (!(rowH > 0)) return;
+      const y = clientYFromEvent(ev);
+      const dy = y - dragState.startY;
+      let nextIdx = dragState.idx;
+      if (dy > rowH * 0.55 && dragState.idx < slots.length - 1) {
+        nextIdx = dragState.idx + 1;
+      } else if (dy < -rowH * 0.55 && dragState.idx > 0) {
+        nextIdx = dragState.idx - 1;
+      }
+      if (nextIdx !== dragState.idx) {
+        const [moved] = slots.splice(dragState.idx, 1);
+        slots.splice(nextIdx, 0, moved);
+        hotbar = { ...hotbar, slots };
+        dragState.idx = nextIdx;
+        dragState.startY = y;
+        render();
+        sendIpc('atrium-hotbar-reorder', { order: slots.map((s) => s.id) });
+      }
+    }
+
+    function endReorderDrag() {
+      if (!dragState) return;
+      dragState = null;
+      render();
+    }
+
+    window.addEventListener('mousemove', moveReorderDrag);
+    window.addEventListener('mouseup', endReorderDrag);
+    window.addEventListener('touchmove', moveReorderDrag, { passive: true });
+    window.addEventListener('touchend', endReorderDrag);
+    window.addEventListener('touchcancel', endReorderDrag);
+
     function render() {
       document.body.classList.toggle('game-mode', mode === 'game');
       document.body.setAttribute('data-accent', accent || 'perf');
+      gearBtn.classList.toggle('on', editMode);
+      gearBtn.setAttribute('aria-pressed', editMode ? 'true' : 'false');
+
       socket.innerHTML = '';
-      const slots = Array.isArray(hotbar.slots) ? hotbar.slots.slice(0, 3) : [];
-      if (!slots.length) {
-        const hint = document.createElement('div');
-        hint.className = 'hint';
-        hint.textContent = 'Actions';
-        socket.appendChild(hint);
-      }
-      for (const s of slots) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'slot';
-        btn.title = s.label || s.id || '';
-        btn.textContent = s.icon || (s.label || '?').slice(0, 1);
-        if (s.badge != null && s.badge !== '') {
-          const b = document.createElement('span');
-          b.className = 'badge';
-          b.textContent = String(s.badge);
-          btn.appendChild(b);
+      const slots = Array.isArray(hotbar.slots) ? hotbar.slots.slice(0, MAX_SLOTS) : [];
+      const showPlus = slots.length < MAX_SLOTS;
+
+      for (let i = 0; i < MAX_SLOTS; i++) {
+        if (i < slots.length) {
+          const s = slots[i];
+          const row = document.createElement(editMode ? 'div' : 'button');
+          if (!editMode) row.type = 'button';
+          row.className = 'slot' + (editMode ? ' editing' : '') + (dragState && dragState.idx === i ? ' dragging' : '');
+          row.title = s.label || s.id || '';
+
+          if (editMode) {
+            const grip = document.createElement('span');
+            grip.className = 'drag-grip';
+            grip.textContent = '⋮⋮';
+            row.appendChild(grip);
+          }
+
+          const main = document.createElement('span');
+          main.className = 'slot-main';
+          const ic = document.createElement('span');
+          ic.className = 'slot-icon';
+          ic.textContent = s.icon || '◈';
+          const lb = document.createElement('span');
+          lb.className = 'slot-label';
+          lb.textContent = s.label || s.id || '';
+          main.append(ic, lb);
+          row.appendChild(main);
+
+          if (editMode) {
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'rm-btn';
+            rm.title = 'Remove';
+            rm.setAttribute('aria-label', 'Remove ' + (s.label || s.id || 'action'));
+            rm.textContent = '✕';
+            rm.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              sendIpc('atrium-hotbar-pin', { id: s.id, pinned: false });
+            });
+            row.appendChild(rm);
+            row.addEventListener('mousedown', (ev) => beginReorderDrag(i, ev));
+            row.addEventListener('touchstart', (ev) => beginReorderDrag(i, ev), { passive: false });
+          } else {
+            if (s.badge != null && s.badge !== '') {
+              const b = document.createElement('span');
+              b.className = 'badge';
+              b.textContent = String(s.badge);
+              row.appendChild(b);
+            }
+            row.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              sendIpc('atrium-shell-button', 'hotbar:' + (s.id || ''));
+            });
+          }
+          socket.appendChild(row);
+        } else if (showPlus && i === slots.length) {
+          const plus = document.createElement('button');
+          plus.type = 'button';
+          plus.className = 'slot plus';
+          plus.title = 'Add quick action';
+          const box = document.createElement('span');
+          box.className = 'plus-box';
+          box.textContent = '+';
+          plus.appendChild(box);
+          plus.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            sendIpc('atrium-shell-button', 'hotbar:plus');
+          });
+          socket.appendChild(plus);
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'slot empty';
+          empty.setAttribute('aria-hidden', 'true');
+          socket.appendChild(empty);
         }
-        btn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          const ipc = lotusIpc();
-          if (ipc?.send) ipc.send('atrium-shell-button', 'hotbar:' + (s.id || ''));
-        });
-        socket.appendChild(btn);
       }
-      const plus = document.createElement('button');
-      plus.type = 'button';
-      plus.className = 'slot plus';
-      plus.title = 'Actions';
-      plus.textContent = '+';
-      plus.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        const ipc = lotusIpc();
-        if (ipc?.send) ipc.send('atrium-shell-button', 'hotbar:plus');
-      });
-      socket.appendChild(plus);
     }
+
+    gearBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      editMode = !editMode;
+      dragState = null;
+      render();
+    });
 
     function onShellChrome(d) {
       d = d || {};
-      if (d.mode) mode = d.mode;
+      if (d.mode) {
+        mode = d.mode;
+        if (mode === 'game') {
+          editMode = false;
+          dragState = null;
+        }
+      }
       if (d.hotbar) hotbar = d.hotbar;
       if (d.accent) accent = d.accent;
       render();
@@ -165,5 +394,6 @@
     if (eventSource) eventSource.on('atrium-shell-chrome', onShellChrome);
     render();
   </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
       position: absolute;
       inset: 0;
       background: var(--atrium-bg);
-      border: 1px solid var(--atrium-accent-border);
+      border: 1px solid var(--atrium-border);
       /* Top only — bottom L/R stay square so the hanging docks attach flush. */
       border-radius: var(--atrium-radius) var(--atrium-radius) 0 0;
       box-shadow: var(--atrium-highlight-top);
@@ -40,7 +40,7 @@
       width: 176px;
       max-width: 40%;
       height: 2px;
-      background: var(--atrium-accent);
+      background: var(--atrium-tab-indicator);
       border-radius: 0 2px 0 0;
       z-index: 3;
       transition: background var(--atrium-motion-accent);
@@ -52,6 +52,7 @@
       border-color: var(--atrium-accent);
       transition: border-color var(--atrium-motion-accent);
     }
+    :root[data-theme="theme2"] .tick { display: none; }
     .tl { top: 6px; left: 6px; border-top: 2px solid; border-left: 2px solid; }
     .tr { top: 6px; right: 6px; border-top: 2px solid; border-right: 2px solid; }
     .bl { bottom: 6px; left: 6px; border-bottom: 2px solid; border-left: 2px solid; }
@@ -87,5 +88,6 @@
     if (eventSource) eventSource.on('atrium-shell-chrome', onShellChrome);
     render();
   </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
   "name": "atrium",
-  "version": "0.5.0-devel.4",
+  "version": "0.5.0-devel.5",
   "description": "Lotus Atrium — nested compositor / Steam launch wrapper (consumer of @lotus-gui/core)",
   "private": true,
   "bin": {

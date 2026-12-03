@@ -24,7 +24,7 @@
       column-gap: 16px;
       padding: 0 12px 0 16px;
       background: var(--atrium-bg);
-      border: 1px solid var(--atrium-accent-border);
+      border: 1px solid var(--atrium-border);
       border-bottom: none;
       border-radius: var(--atrium-radius) var(--atrium-radius) 0 0;
       box-shadow: var(--atrium-highlight-top);
@@ -41,7 +41,7 @@
       right: 12px;
       bottom: 0;
       height: 2px;
-      background: var(--atrium-accent);
+      background: var(--atrium-tab-indicator);
       border-radius: 2px 2px 0 0;
       transition: background var(--atrium-motion-accent);
     }
@@ -181,6 +181,29 @@
       color: var(--atrium-text);
       flex: 0 0 auto;
     }
+    .chip-vc {
+      color: #4ade80;
+      border-color: rgba(74, 222, 128, 0.42);
+      background: rgba(74, 222, 128, 0.16);
+      flex: 0 0 auto;
+      gap: 5px;
+    }
+    .chip-share {
+      color: #ff6b78;
+      border-color: rgba(230, 57, 70, 0.48);
+      background: rgba(230, 57, 70, 0.18);
+      flex: 0 0 auto;
+      gap: 5px;
+    }
+    .chip-vc[hidden],
+    .chip-share[hidden] { display: none !important; }
+    .chip-vc svg,
+    .chip-share svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+      flex: 0 0 auto;
+    }
 
     .icon-btn {
       appearance: none;
@@ -216,16 +239,23 @@
       border-color: var(--atrium-accent-border);
       background: var(--atrium-accent-soft);
     }
-    .icon-btn.plugins {
+    .icon-btn.settings {
       visibility: visible;
       pointer-events: auto;
+      color: var(--atrium-text);
       width: auto;
       min-width: 48px;
       padding: 0 12px;
+      gap: 6px;
       flex: 0 0 auto;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       font-size: var(--atrium-text-section);
+    }
+    .icon-btn.settings svg {
+      width: 15px;
+      height: 15px;
+      display: block;
     }
     .icon-btn:hover { color: var(--atrium-text); background: rgba(255,255,255,0.06); }
     .icon-btn:active { transform: scale(0.97); }
@@ -269,8 +299,32 @@
         </span>
         <span class="chip chip-pace" id="paceChip">—</span>
         <span class="chip chip-clock" id="clockChip" aria-label="Current time">—</span>
+        <span class="chip chip-vc" id="vcChip" title="In Discord voice channel" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+          <span>VC</span>
+        </span>
+        <span class="chip chip-share" id="shareChip" title="Sharing screen" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ff6b78" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8"></path>
+            <path d="M12 17v4"></path>
+            <path d="m9 10 3-3 3 3"></path>
+            <path d="M12 7v6"></path>
+          </svg>
+          <span>LIVE</span>
+        </span>
       </div>
-      <button type="button" class="icon-btn plugins atrium-press" id="plugins" title="Plugins">Plugins</button>
+      <button type="button" class="icon-btn settings atrium-press" id="settings" title="Atrium Settings" aria-label="Atrium Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
       <button type="button" class="icon-btn osk atrium-press" id="osk" title="On-screen keyboard" aria-label="On-screen keyboard">
         <svg viewBox="0 0 20 16" aria-hidden="true">
           <rect x="1" y="1" width="18" height="14" rx="2" fill="none" stroke="#ffffff" stroke-width="1.25"/>
@@ -297,9 +351,11 @@
     const resTo = document.getElementById('resTo');
     const paceChip = document.getElementById('paceChip');
     const clockChip = document.getElementById('clockChip');
+    const vcChip = document.getElementById('vcChip');
+    const shareChip = document.getElementById('shareChip');
     const dismissEl = document.getElementById('dismiss');
     const oskEl = document.getElementById('osk');
-    const pluginsEl = document.getElementById('plugins');
+    const settingsEl = document.getElementById('settings');
     const chatDot = document.getElementById('chatDot');
     let mode = 'game';
     let status = {};
@@ -379,8 +435,10 @@
       clockChip.textContent = status.clock || formatClock();
 
       chatDot.classList.toggle('on', !!status.chatConnected);
-      pluginsEl.classList.toggle('on', !!status.pluginsOpen);
-      pluginsEl.setAttribute('aria-pressed', status.pluginsOpen ? 'true' : 'false');
+      vcChip.hidden = !status.discordInVc;
+      shareChip.hidden = !status.discordScreenSharing;
+      settingsEl.classList.toggle('on', !!status.settingsOpen);
+      settingsEl.setAttribute('aria-pressed', status.settingsOpen ? 'true' : 'false');
       oskEl.classList.toggle('on', !!status.oskActive);
       oskEl.setAttribute('aria-pressed', status.oskActive ? 'true' : 'false');
     }
@@ -399,10 +457,10 @@
       const ipc = lotusIpc();
       if (ipc?.send) ipc.send('atrium-shell-button', 'dismiss');
     });
-    pluginsEl.addEventListener('click', (ev) => {
+    settingsEl.addEventListener('click', (ev) => {
       ev.preventDefault();
       const ipc = lotusIpc();
-      if (ipc?.send) ipc.send('atrium-shell-button', 'plugins');
+      if (ipc?.send) ipc.send('atrium-shell-button', 'settings');
     });
     oskEl.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -441,5 +499,6 @@
     } catch (e) {}
     renderStatus();
   </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
 </body>
 </html>

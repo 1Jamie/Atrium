@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atrium Settings</title>
+  <link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+      font-family: var(--atrium-font-sans);
+      color: var(--atrium-text);
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+    .backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+    .overlay.is-open .backdrop {
+      opacity: 1;
+    }
+    .drawer {
+      position: relative;
+      z-index: 1;
+      width: min(470px, 88vw);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--atrium-bg);
+      border-left: 1px solid var(--atrium-border);
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55), var(--atrium-highlight-top);
+      backdrop-filter: var(--atrium-blur);
+      -webkit-backdrop-filter: var(--atrium-blur);
+      transform: translate3d(100%, 0, 0);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .overlay.is-open .drawer {
+      transform: translate3d(0, 0, 0);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--atrium-border-subtle);
+      flex: 0 0 auto;
+    }
+    .drawer-head h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .close-btn {
+      appearance: none;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn:hover { color: var(--atrium-text); background: rgba(255, 255, 255, 0.08); }
+    .close-btn:active { transform: scale(0.96); }
+
+    .drawer-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 16px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-card);
+    }
+    .section-title {
+      font-size: var(--atrium-text-section);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--atrium-accent);
+    }
+    .row-note {
+      font-size: var(--atrium-text-secondary);
+      color: var(--atrium-text-dim);
+      line-height: 1.35;
+    }
+    .sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 4px;
+    }
+    .sub-row[hidden] { display: none !important; }
+    .sub-copy strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .sub-copy span {
+      display: block;
+      font-size: 11px;
+      color: var(--atrium-text-dim);
+      line-height: 1.3;
+    }
+    .seg {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      appearance: none;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg button:hover { color: var(--atrium-text); background: rgba(255, 255, 255, 0.06); }
+    .seg button.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+
+    .plugin-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .plugin-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .plugin-name { font-size: 13px; font-weight: 700; }
+    .plugin-meta {
+      font-size: 11px;
+      font-family: var(--atrium-font-mono);
+      color: var(--atrium-text-dim);
+    }
+    .pill-btn {
+      appearance: none;
+      height: 32px;
+      min-width: 72px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.38);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-btn.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+
+    .hotkey-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hotkey-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .hotkey-label {
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .hotkey-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .key-cap {
+      appearance: none;
+      height: 30px;
+      min-width: 82px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.45);
+      color: var(--atrium-text);
+      font-family: var(--atrium-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .key-cap.capturing {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.65);
+      background: rgba(251, 191, 36, 0.14);
+    }
+    .key-reset {
+      appearance: none;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: transparent;
+      color: var(--atrium-text-dim);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .key-reset:hover { color: var(--atrium-text); }
+
+    .danger-btn {
+      appearance: none;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      align-self: flex-start;
+    }
+    .danger-btn:hover { background: rgba(239, 68, 68, 0.24); }
+    .warning-box {
+      padding: 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .warning-box[hidden] { display: none !important; }
+    .warning-box p {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #fde68a;
+    }
+    .warning-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .confirm-reset-btn {
+      appearance: none;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      background: rgba(220, 38, 38, 0.85);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .cancel-reset-btn {
+      appearance: none;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body data-accent="perf">
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Atrium Settings">
+    <div class="backdrop" id="backdrop"></div>
+    <aside class="drawer" id="drawer">
+      <header class="drawer-head">
+        <h1>Atrium Settings</h1>
+        <button type="button" class="close-btn atrium-press" id="closeBtn" aria-label="Close settings">✕</button>
+      </header>
+      <div class="drawer-body">
+        <section class="section">
+          <div class="section-title">Input &amp; Touch</div>
+          <button type="button" class="atrium-toggle atrium-focusable" id="touchNativeToggle" role="switch" aria-checked="true" tabindex="0">
+            <span>Native Atrium Touch</span>
+            <span class="track" aria-hidden="true"></span>
+          </button>
+          <p class="row-note" id="touchModeNote">
+            Reads touchscreen directly for multi-touch in overlay. Turn off to fall back to Gamescope touch-to-mouse.
+          </p>
+
+          <div class="atrium-slider-row" id="touchDebounceRow">
+            <div class="copy">
+              <strong>Touch Pointer Debounce</strong>
+              <span>Suppresses emulated mouse after lift</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" id="debounceDec" class="atrium-focusable" aria-label="Decrease debounce">−</button>
+              <span class="val atrium-num" id="debounceVal">200ms</span>
+              <button type="button" id="debounceInc" class="atrium-focusable" aria-label="Increase debounce">+</button>
+            </div>
+          </div>
+
+          <div class="sub-row" id="touchRotationRow">
+            <div class="sub-copy">
+              <strong>Touch Rotation</strong>
+              <span>Orientation override</span>
+            </div>
+            <div class="seg" id="rotSeg">
+              <button type="button" data-rot="auto">Auto</button>
+              <button type="button" data-rot="0">0°</button>
+              <button type="button" data-rot="90">90°</button>
+              <button type="button" data-rot="180">180°</button>
+              <button type="button" data-rot="270">270°</button>
+            </div>
+          </div>
+
+          <button type="button" class="atrium-toggle atrium-focusable" id="evdevMouseToggle" role="switch" aria-checked="true" tabindex="0" style="margin-top:4px;">
+            <span>Raw Evdev Mouse (Game Mode)</span>
+            <span class="track" aria-hidden="true"></span>
+          </button>
+          <div class="atrium-slider-row">
+            <div class="copy">
+              <strong>Mouse Sensitivity</strong>
+              <span>Game mode relative multiplier</span>
+            </div>
+            <div class="control atrium-stepper">
+              <button type="button" id="sensDec" class="atrium-focusable" aria-label="Decrease sensitivity">−</button>
+              <span class="val atrium-num" id="sensVal">1.00×</span>
+              <button type="button" id="sensInc" class="atrium-focusable" aria-label="Increase sensitivity">+</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">Display &amp; Pacing</div>
+          <div class="sub-row">
+            <div class="sub-copy">
+              <strong>Theme</strong>
+              <span>Botanical Glass (1) or Adwaita Slate (2)</span>
+            </div>
+            <div class="seg" id="themeSeg">
+              <button type="button" data-theme="theme1">Theme 1</button>
+              <button type="button" data-theme="theme2">Theme 2</button>
+            </div>
+          </div>
+          <div class="sub-row">
+            <div class="sub-copy">
+              <strong>Frame Pacing</strong>
+              <span>Auto follows VRR scanout state</span>
+            </div>
+            <div class="seg" id="pacingSeg">
+              <button type="button" data-pacing="auto">Auto</button>
+              <button type="button" data-pacing="vrr">VRR</button>
+              <button type="button" data-pacing="fixed">Fixed</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">Plugins</div>
+          <p class="row-note">On loads the plugin now. Off unloads it now.</p>
+          <ul class="plugin-list" id="pluginList"></ul>
+        </section>
+
+        <section class="section">
+          <div class="section-title">Hotkeys</div>
+          <p class="row-note">Click a key to rebind. Press Escape during capture to cancel.</p>
+          <div class="hotkey-list" id="hotkeyList"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">System</div>
+          <p class="row-note">Restore all Atrium settings, hotkeys, per-game upscaler profiles, and plugin states to defaults.</p>
+          <button type="button" class="danger-btn" id="resetOpenBtn">Reset Settings…</button>
+          <div class="warning-box" id="resetWarning" hidden>
+            <p>
+              <strong>Warning:</strong> This resets all Atrium input, pacing, hotkeys, per-game upscaling, and plugin enablement back to factory defaults. This cannot be undone.
+            </p>
+            <div class="warning-actions">
+              <button type="button" class="cancel-reset-btn" id="resetCancelBtn">Cancel</button>
+              <button type="button" class="confirm-reset-btn" id="resetConfirmBtn">Confirm Reset</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const overlayEl = document.getElementById('overlay');
+    const drawerEl = document.getElementById('drawer');
+    const backdropEl = document.getElementById('backdrop');
+    const closeBtn = document.getElementById('closeBtn');
+    const pluginListEl = document.getElementById('pluginList');
+    const hotkeyListEl = document.getElementById('hotkeyList');
+    const resetOpenBtn = document.getElementById('resetOpenBtn');
+    const resetWarningEl = document.getElementById('resetWarning');
+    const resetCancelBtn = document.getElementById('resetCancelBtn');
+    const resetConfirmBtn = document.getElementById('resetConfirmBtn');
+
+    const HOTKEY_LABELS = {
+      'toggle-mode': 'Toggle Overlay',
+      'toggle-fullscreen': 'Toggle Fullscreen',
+      'dock-prev': 'Previous Tab',
+      'dock-next': 'Next Tab',
+      'dock-back': 'Back / Close Modal',
+    };
+
+    let state = {
+      open: false,
+      settings: {
+        theme: 'theme1',
+        touchNative: true,
+        touchDebounceMs: 200,
+        touchRotation: 'auto',
+        evdevMouse: true,
+        mouseSensitivity: 1.0,
+        pacing: 'auto',
+      },
+      keybinds: {},
+      defaultKeybinds: {},
+      plugins: [],
+    };
+    let capturingId = null;
+    let closeDoneTimer = null;
+
+    function lotusIpc() {
+      return window.lotus?.ipc || window.lotus || null;
+    }
+
+    function sendIpc(channel, payload) {
+      const ipc = lotusIpc();
+      if (ipc?.send) ipc.send(channel, payload);
+    }
+
+    function syncToggle(btn, on) {
+      btn.classList.toggle('is-on', !!on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function formatKeybind(spec) {
+      if (!spec || !spec.key) return 'Unset';
+      const parts = [];
+      const m = spec.modifiers || {};
+      if (m.ctrl) parts.push('Ctrl');
+      if (m.alt) parts.push('Alt');
+      if (m.shift) parts.push('Shift');
+      if (m.meta) parts.push('Super');
+      parts.push(spec.key);
+      return parts.join('+');
+    }
+
+    function setCapturing(id) {
+      capturingId = id;
+      sendIpc('atrium-hotkey-capture', { active: !!id });
+      renderHotkeys();
+    }
+
+    function requestClose() {
+      if (capturingId) setCapturing(null);
+      resetWarningEl.hidden = true;
+      sendIpc('atrium-settings-close', {});
+    }
+
+    function finishSlideOut() {
+      if (closeDoneTimer) {
+        clearTimeout(closeDoneTimer);
+        closeDoneTimer = null;
+      }
+      if (!state.open) {
+        sendIpc('atrium-settings-closed', {});
+      }
+    }
+
+    drawerEl.addEventListener('transitionend', (e) => {
+      if (e.target === drawerEl && e.propertyName === 'transform' && !state.open) {
+        finishSlideOut();
+      }
+    });
+
+    function renderSettings() {
+      const s = state.settings || {};
+      const activeTheme = String(s.theme || 'theme1');
+      document.documentElement.setAttribute('data-theme', activeTheme);
+      for (const b of document.querySelectorAll('#themeSeg button')) {
+        b.classList.toggle('on', b.dataset.theme === activeTheme);
+      }
+      syncToggle(document.getElementById('touchNativeToggle'), s.touchNative !== false);
+      document.getElementById('touchDebounceRow').hidden = s.touchNative === false;
+      document.getElementById('touchRotationRow').hidden = s.touchNative === false;
+      document.getElementById('debounceVal').textContent = `${Math.round(Number(s.touchDebounceMs ?? 200))}ms`;
+
+      for (const b of document.querySelectorAll('#rotSeg button')) {
+        b.classList.toggle('on', b.dataset.rot === String(s.touchRotation || 'auto'));
+      }
+
+      syncToggle(document.getElementById('evdevMouseToggle'), s.evdevMouse !== false);
+      document.getElementById('sensVal').textContent = `${Number(s.mouseSensitivity ?? 1.0).toFixed(2)}×`;
+
+      for (const b of document.querySelectorAll('#themeSeg button')) {
+      b.addEventListener('click', () => {
+        sendIpc('atrium-settings-update', { theme: b.dataset.theme });
+      });
+    }
+    for (const b of document.querySelectorAll('#pacingSeg button')) {
+        b.classList.toggle('on', b.dataset.pacing === String(s.pacing || 'auto'));
+      }
+    }
+
+    function renderPlugins() {
+      pluginListEl.textContent = '';
+      const rows = Array.isArray(state.plugins) ? state.plugins : [];
+      for (const p of rows) {
+        const li = document.createElement('li');
+        li.className = 'plugin-item';
+        const info = document.createElement('div');
+        const name = document.createElement('div');
+        name.className = 'plugin-name';
+        name.textContent = p.name || p.id;
+        const meta = document.createElement('div');
+        meta.className = 'plugin-meta';
+        meta.textContent = p.version ? `${p.id} · ${p.version}` : p.id;
+        info.append(name, meta);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill-btn' + (p.enabled ? ' on' : '');
+        btn.textContent = p.enabled ? 'On' : 'Off';
+        btn.setAttribute('aria-pressed', p.enabled ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          sendIpc('atrium-plugin-enabled', { id: p.id, enabled: !p.enabled });
+        });
+        li.append(info, btn);
+        pluginListEl.appendChild(li);
+      }
+    }
+
+    function renderHotkeys() {
+      hotkeyListEl.textContent = '';
+      const binds = state.keybinds || {};
+      for (const [id, label] of Object.entries(HOTKEY_LABELS)) {
+        const row = document.createElement('div');
+        row.className = 'hotkey-row';
+        const name = document.createElement('span');
+        name.className = 'hotkey-label';
+        name.textContent = label;
+
+        const actions = document.createElement('div');
+        actions.className = 'hotkey-actions';
+        const capBtn = document.createElement('button');
+        capBtn.type = 'button';
+        capBtn.className = 'key-cap' + (capturingId === id ? ' capturing' : '');
+        capBtn.textContent = capturingId === id ? 'Press key…' : formatKeybind(binds[id]);
+        capBtn.addEventListener('click', () => {
+          setCapturing(capturingId === id ? null : id);
+        });
+
+        const rstBtn = document.createElement('button');
+        rstBtn.type = 'button';
+        rstBtn.className = 'key-reset';
+        rstBtn.textContent = 'Reset';
+        rstBtn.addEventListener('click', () => {
+          if (capturingId) setCapturing(null);
+          sendIpc('atrium-settings-rebind', { id, reset: true });
+        });
+
+        actions.append(capBtn, rstBtn);
+        row.append(name, actions);
+        hotkeyListEl.appendChild(row);
+      }
+    }
+
+    function onState(next) {
+      if (!next || typeof next !== 'object') return;
+      const wasOpen = state.open;
+      state = {
+        ...state,
+        ...next,
+        settings: { ...state.settings, ...(next.settings || {}) },
+      };
+      if (state.open && !wasOpen) {
+        resetWarningEl.hidden = true;
+        if (closeDoneTimer) {
+          clearTimeout(closeDoneTimer);
+          closeDoneTimer = null;
+        }
+        requestAnimationFrame(() => {
+          overlayEl.classList.add('is-open');
+        });
+      } else if (!state.open && wasOpen) {
+        if (capturingId) setCapturing(null);
+        resetWarningEl.hidden = true;
+        overlayEl.classList.remove('is-open');
+        if (closeDoneTimer) clearTimeout(closeDoneTimer);
+        closeDoneTimer = setTimeout(finishSlideOut, 230);
+      }
+      renderSettings();
+      renderPlugins();
+      renderHotkeys();
+    }
+
+    backdropEl.addEventListener('click', requestClose);
+    closeBtn.addEventListener('click', requestClose);
+
+    document.getElementById('touchNativeToggle').addEventListener('click', () => {
+      sendIpc('atrium-settings-update', { touchNative: state.settings.touchNative === false });
+    });
+    document.getElementById('debounceDec').addEventListener('click', () => {
+      const next = Math.max(0, Math.round(Number(state.settings.touchDebounceMs ?? 200)) - 25);
+      sendIpc('atrium-settings-update', { touchDebounceMs: next });
+    });
+    document.getElementById('debounceInc').addEventListener('click', () => {
+      const next = Math.min(2000, Math.round(Number(state.settings.touchDebounceMs ?? 200)) + 25);
+      sendIpc('atrium-settings-update', { touchDebounceMs: next });
+    });
+    for (const b of document.querySelectorAll('#rotSeg button')) {
+      b.addEventListener('click', () => {
+        sendIpc('atrium-settings-update', { touchRotation: b.dataset.rot });
+      });
+    }
+    document.getElementById('evdevMouseToggle').addEventListener('click', () => {
+      sendIpc('atrium-settings-update', { evdevMouse: state.settings.evdevMouse === false });
+    });
+    document.getElementById('sensDec').addEventListener('click', () => {
+      const next = Math.max(0.1, Number((Number(state.settings.mouseSensitivity ?? 1.0) - 0.1).toFixed(2)));
+      sendIpc('atrium-settings-update', { mouseSensitivity: next });
+    });
+    document.getElementById('sensInc').addEventListener('click', () => {
+      const next = Math.min(5.0, Number((Number(state.settings.mouseSensitivity ?? 1.0) + 0.1).toFixed(2)));
+      sendIpc('atrium-settings-update', { mouseSensitivity: next });
+    });
+    for (const b of document.querySelectorAll('#themeSeg button')) {
+      b.addEventListener('click', () => {
+        sendIpc('atrium-settings-update', { theme: b.dataset.theme });
+      });
+    }
+    for (const b of document.querySelectorAll('#pacingSeg button')) {
+      b.addEventListener('click', () => {
+        sendIpc('atrium-settings-update', { pacing: b.dataset.pacing });
+      });
+    }
+
+    resetOpenBtn.addEventListener('click', () => {
+      resetWarningEl.hidden = !resetWarningEl.hidden;
+    });
+    resetCancelBtn.addEventListener('click', () => {
+      resetWarningEl.hidden = true;
+    });
+    resetConfirmBtn.addEventListener('click', () => {
+      resetWarningEl.hidden = true;
+      sendIpc('atrium-settings-reset', {});
+    });
+
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!capturingId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'].includes(e.code)) {
+          return;
+        }
+        if (e.code === 'Escape') {
+          setCapturing(null);
+          return;
+        }
+        const targetId = capturingId;
+        capturingId = null;
+        sendIpc('atrium-settings-rebind', {
+          id: targetId,
+          key: e.code,
+          modifiers: {
+            ctrl: !!e.ctrlKey,
+            alt: !!e.altKey,
+            shift: !!e.shiftKey,
+            meta: !!e.metaKey,
+          },
+        });
+        renderHotkeys();
+      },
+      { capture: true }
+    );
+
+    window.addEventListener('atrium-settings-state', (e) => onState(e.detail));
+    const eventSource = window.lotus?.on
+      ? window.lotus
+      : window.lotus?.ipc?.on
+        ? window.lotus.ipc
+        : null;
+    if (eventSource) {
+      eventSource.on('atrium-settings-state', onState);
+    }
+    try {
+      const ipc = lotusIpc();
+      if (ipc && typeof ipc._connectWs === 'function') ipc._connectWs();
+    } catch (_) {}
+
+    renderSettings();
+    renderPlugins();
+    renderHotkeys();
+  </script>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+  <script src="lotus-resource://localhost/ui/drag_scroll.js"></script>
+</body>
+</html>
