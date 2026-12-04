@@ -21,11 +21,40 @@ my-plugin/
   "id": "my-plugin",
   "name": "My Plugin",
   "version": "0.1.0",
-  "host": "host.js"
+  "host": "host.js",
+  "repository": "owner/repo",
+  "permissions": ["ui:dock"],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "none",
+    "local_derived_signals": "none"
+  }
 }
 ```
 
-`id` must match `[a-z0-9-]+`. `host` is the file Atrium requires. `version` is required when you pack a zip.
+`id` must match `[a-z0-9-]+`. `host` is the file Atrium requires. `version` is required. `repository` (`owner/repo` or GitHub URL) enables in-app GitHub Release update checks.
+
+### Permissions & `data_policy`
+
+Every plugin must declare both `permissions` and a complete `data_policy` block (omitting `data_policy` or any of its three keys fails validation with a `Manifest Error`):
+
+- `data_policy.egress`: `"none"` or a non-empty array of allowed hostnames/IPs (e.g. `["discord.com", "127.0.0.1"]`).
+- `data_policy.persistence`: `"none"`, `"profile"`, or `"filesystem"`.
+- `data_policy.local_derived_signals`: `"none"` or a non-empty array of derived local signals (required when using `telemetry:game-activity`).
+
+**Standard permissions**: `ui:dock`, `ui:overlay`, `ui:action`, `ui:notifications`, `telemetry:frame-stats`, `storage`.
+
+**Protected permissions** (require explicit user consent on install/first enable and on permission escalation during updates):
+- `telemetry:game-activity` — downscaled 18×36 game screen activity/brightness telemetry. Combining this with non-`"none"` `egress` triggers a **Critical Air-Gap Warning** requiring explicit secondary acknowledgment.
+- `process:external-app` — spawning external processes or daemons (`createExternalPane` / external dock contributions).
+- `secrets:keyring` — Atrium secret files and `libsecret` keyring lookups.
+- `shell:control` — controlling overlay mode, OSK, upscaling, pacing, or ScreenCast.
+
+Scaffold a new plugin with explicit defaults and a `_reference_capabilities` catalog via:
+
+```bash
+npx atrium-dev create plugin my-plugin [--dir /path/to/parent]
+```
 
 `host.js` exports `activate` and `deactivate`:
 
@@ -62,6 +91,15 @@ HTML entries are served as `lotus-resource://localhost/plugins/<id>/...`. Paths 
 
 If `activate` throws, Atrium drops that plugin's buttons and disposes what it registered.
 
+## Runtime Isolation (Third-Party Plugins)
+
+Third-party plugins never execute on Atrium's main compositor thread and never receive raw references to `shell` or `win`. Instead, Atrium runs them in one of two isolated modes over an RPC Arbitrator bridge:
+
+- **`sandbox` (default when `bwrap` + `node` are available)**: Spawns the plugin inside a `bubblewrap` OS sandbox with a synthetic minimal root (`/usr` + symlinks, no host `/etc` when air-gapped), `--clearenv` (scrubbed `GITHUB_TOKEN`/D-Bus/session env), `--tmpfs /run` (sealing `/run/user/$UID` Wayland/PipeWire/D-Bus/Discord sockets), `--tmpfs /tmp`, read-only plugin directory (`--ro-bind`), `--unshare-net`/`--unshare-pid`/`--unshare-ipc`/`--unshare-uts` when `data_policy.egress === "none"`, and Node `--experimental-permission` blocking `child_process`, `worker`, and native `.node` addons across all bundled `node_modules`. Writable persistence is mounted at `~/.local/share/atrium/plugin-data/<id>` only when `data_policy.persistence === "filesystem"`.
+- **`worker` (`worker_threads` fallback)**: Runs off the main thread with a scrubbed `env`, 128 MB V8 heap limit (`maxOldGenerationSizeMb: 128`), `process.dlopen` blocked, `fetch`/`WebSocket` removed when `egress === "none"`, `child_process`/`worker_threads`/`net`/`http` blocked in `Module._load`, and `fs`/`fs/promises` jailed to read-only `pluginDir` (rejecting `/run`, `/tmp`, `/etc`, and host `$HOME`).
+
+Isolated plugins use `ctx.shellControl` (`setMode`, `toggleOsk`, `applyOsk`, `dispatchAction`) when granted `shell:control`, rather than touching `ctx.shell` directly.
+
 ## Where plugins live
 
 Bundled plugins ship inside `~/.local/share/atrium/plugins`. Those are perf, scaling, crosshair, and notifications.
@@ -75,15 +113,18 @@ From an installed Atrium (`atrium` on `PATH`):
 ```bash
 atrium --install-plugin /path/to/plugin
 atrium --install-plugin /path/to/plugin.zip
+atrium --install-plugin owner/repo
+atrium --install-plugin https://github.com/owner/repo
 atrium --remove-plugin my-plugin
 ```
 
-A directory is copied as-is (`.git` is skipped). A zip is unpacked. `..` and absolute paths inside the zip are rejected. The installed tree is what the running shell loads, so if you edit a checkout, install again or you are still running the old copy.
+A directory is copied as-is (`.git` is skipped). A zip or GitHub release archive is unpacked and validated (`..` and absolute paths inside the zip are rejected). You can also install directly from the in-app **Settings → Plugins** drawer via first-party quick-add buttons or the GitHub URL field without restarting Atrium. The installed tree is what the running shell loads, so if you edit a checkout, install again or you are still running the old copy.
 
 From an Atrium git checkout the same commands exist on the dev CLI:
 
 ```bash
-npx atrium-dev install plugin <dir|zip>
+npx atrium-dev create plugin <id> [--dir path]
+npx atrium-dev install plugin <dir|zip|github-url> [--yes]
 npx atrium-dev remove plugin <id>
 npx atrium-dev pack plugin <dir> [--out file.zip]
 ```
@@ -99,8 +140,9 @@ The zip is what you ship. Players should not need npm. Ghostty is not part of th
 ```
 npx atrium-dev run [-- args]     launch the shell
 npx atrium-dev test              node --test test/*.test.js
+npx atrium-dev create plugin <id> [--dir path]
 npx atrium-dev pack plugin <dir> [--out zip]
-npx atrium-dev install plugin <dir|zip>
+npx atrium-dev install plugin <dir|zip|github-url> [--yes]
 npx atrium-dev remove plugin <id>
 npx atrium-dev build             SEA directory (atrium-host + .node)
 npx atrium-dev installer         self-extracting installer

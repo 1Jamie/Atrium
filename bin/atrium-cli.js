@@ -9,6 +9,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -35,8 +36,9 @@ function help() {
 
   npx atrium-dev run [-- args]          launch the shell (Steam wrapper)
   npx atrium-dev test                    node --test test/*.test.js
+  npx atrium-dev create plugin <id> [--dir path]
   npx atrium-dev pack plugin <dir> [--out zip]
-  npx atrium-dev install plugin <dir|zip>  into ~/.config/lotus-atrium/plugins
+  npx atrium-dev install plugin <dir|zip|github-url> [--yes]
   npx atrium-dev remove plugin <id>
   npx atrium-dev build                   lotus build --target dir (SEA + sidecars)
   npx atrium-dev installer [out.AppImage]
@@ -64,7 +66,31 @@ function main(argv) {
       : fs.readdirSync(path.join(ROOT, 'test'))
         .filter((name) => name.endsWith('.test.js'))
         .map((name) => path.join('test', name));
-    run(process.execPath, ['--test', ...files]);
+    const testHome = fs.mkdtempSync(path.join(os.tmpdir(), 'atrium-test-xdg-'));
+    const xdgConfig = path.join(testHome, 'config');
+    const xdgCache = path.join(testHome, 'cache');
+    const xdgData = path.join(testHome, 'data');
+    fs.mkdirSync(xdgConfig, { recursive: true });
+    fs.mkdirSync(xdgCache, { recursive: true });
+    fs.mkdirSync(xdgData, { recursive: true });
+    const r = spawnSync(process.execPath, ['--test', ...files], {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        XDG_CONFIG_HOME: xdgConfig,
+        XDG_CACHE_HOME: xdgCache,
+        XDG_DATA_HOME: xdgData,
+      },
+    });
+    fs.rmSync(testHome, { recursive: true, force: true });
+    if (r.error) die(r.error.message);
+    process.exit(r.status == null ? 1 : r.status);
+  }
+
+  if (cmd === 'create' && sub === 'plugin') {
+    if (!rest[0]) die('create plugin <id> [--dir path]');
+    run(process.execPath, [path.join(ROOT, 'scripts', 'create-plugin.js'), ...rest]);
   }
 
   if (cmd === 'pack' && sub === 'plugin') {
@@ -73,8 +99,8 @@ function main(argv) {
   }
 
   if (cmd === 'install' && sub === 'plugin') {
-    if (!rest[0]) die('install plugin <dir|zip>');
-    run(process.execPath, [path.join(ROOT, 'scripts', 'install-plugin.js'), rest[0]]);
+    if (!rest[0]) die('install plugin <dir|zip|github-url> [--yes]');
+    run(process.execPath, [path.join(ROOT, 'scripts', 'install-plugin.js'), ...rest]);
   }
 
   if (cmd === 'remove' && sub === 'plugin') {

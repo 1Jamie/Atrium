@@ -1,8 +1,17 @@
 {
   "id": "notifications",
   "name": "Notifications",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "host": "host.js",
+  "permissions": [
+    "ui:overlay",
+    "ui:notifications"
+  ],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "none",
+    "local_derived_signals": "none"
+  },
   "panes": {
     "toasts": {
       "type": "surface",

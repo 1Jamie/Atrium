@@ -1,81 +1,118 @@
 #!/usr/bin/env node
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { spawnSync } = require('child_process');
-
-const ID_RE = /^[a-z0-9-]+$/;
+const readline = require('readline');
+const { pluginsDir, loadProfile, saveProfile, mirrorPluginResource } = require('../lib/profile');
+const { describePermission } = require('../lib/plugin_permissions');
+const { stagePluginSource, commitStagedPlugin } = require('../lib/plugin_installer');
 
 function die(msg) {
   console.error(`install-plugin: ${msg}`);
   process.exit(1);
 }
 
-function pluginsDir() {
-  const base = process.env.XDG_CONFIG_HOME
-    ? process.env.XDG_CONFIG_HOME
-    : path.join(os.homedir(), '.config');
-  return path.join(base, 'lotus-atrium', 'plugins');
-}
-
-function listZip(zip) {
-  const r = spawnSync('unzip', ['-Z1', zip], { encoding: 'utf8' });
-  if (r.status !== 0) die(`cannot list ${zip}`);
-  return r.stdout.split('\n').filter(Boolean);
-}
-
-function assertSafeNames(names) {
-  for (const name of names) {
-    if (name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')) {
-      die(`refusing zip member ${name}`);
+function parseCliArgs(argv) {
+  let source = null;
+  let yes = false;
+  let includePrereleases = false;
+  for (const a of argv) {
+    if (a === '--yes' || a === '-y') {
+      yes = true;
+    } else if (a === '--prerelease') {
+      includePrereleases = true;
+    } else if (!source) {
+      source = a;
+    } else {
+      die(`unexpected argument: ${a}`);
     }
   }
-}
-
-function stageFromDir(dir) {
-  const cleanup = fs.mkdtempSync(path.join(os.tmpdir(), 'atrium-plugin-'));
-  fs.cpSync(dir, cleanup, {
-    recursive: true,
-    filter: (src) => path.basename(src) !== '.git',
-  });
-  return { root: cleanup, cleanup };
-}
-
-function stageFromZip(zip) {
-  const names = listZip(zip);
-  assertSafeNames(names);
-  const cleanup = fs.mkdtempSync(path.join(os.tmpdir(), 'atrium-plugin-'));
-  const extracted = spawnSync('unzip', ['-q', zip, '-d', cleanup], { stdio: 'inherit' });
-  if (extracted.status !== 0) die('unzip failed');
-  let root = cleanup;
-  const top = fs.readdirSync(cleanup).filter((n) => n !== '__MACOSX');
-  if (top.length === 1 && fs.statSync(path.join(cleanup, top[0])).isDirectory()) {
-    const inner = path.join(cleanup, top[0], 'plugin.json');
-    if (fs.existsSync(inner)) root = path.join(cleanup, top[0]);
+  if (!source) {
+    die('usage: install-plugin.js <plugin-dir|plugin.zip|github-url> [--yes] [--prerelease]');
   }
-  return { root, cleanup };
+  return { source, yes, includePrereleases };
 }
 
-function main() {
-  const source = process.argv[2];
-  if (!source) die('usage: install-plugin.js <plugin-dir|plugin.zip>');
-  if (!fs.existsSync(source)) die(`not found: ${source}`);
-  const staged = fs.statSync(source).isDirectory() ? stageFromDir(source) : stageFromZip(source);
-  const root = staged.root;
-  const manifestPath = path.join(root, 'plugin.json');
-  if (!fs.existsSync(manifestPath)) die('zip has no plugin.json');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  if (!manifest.id || !ID_RE.test(manifest.id)) die(`id must match ${ID_RE}`);
-
-  const dest = path.join(pluginsDir(), manifest.id);
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.rmSync(dest, { recursive: true, force: true });
-  fs.cpSync(root, dest, { recursive: true });
-  fs.writeFileSync(path.join(dest, '.atrium-user-plugin'), manifest.id + '\n');
-  fs.rmSync(staged.cleanup, { recursive: true, force: true });
-  console.log(`install-plugin: ${manifest.id} -> ${dest}`);
+function askLine(prompt) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.question(prompt, (ans) => {
+      rl.close();
+      resolve(ans.trim());
+    });
+  });
 }
 
-main();
+async function runInstallCli(argv) {
+  const { source, yes, includePrereleases } = parseCliArgs(argv);
+  const staged = await stagePluginSource(source, {
+    includePrereleases,
+    onProgress: (ev) => {
+      if (ev && ev.message && ev.phase !== 'download') {
+        console.log(`install-plugin: ${ev.message}`);
+      }
+    },
+  });
+
+  try {
+    const { manifest, security } = staged;
+    const dp = manifest.data_policy;
+    console.log(`Plugin: ${manifest.name || manifest.id} (${manifest.id} v${manifest.version})`);
+    console.log(
+      `Data policy: egress=${Array.isArray(dp.egress) ? dp.egress.join(', ') : dp.egress}, persistence=${dp.persistence}, local_derived_signals=${Array.isArray(dp.local_derived_signals) ? dp.local_derived_signals.join(', ') : dp.local_derived_signals}`
+    );
+
+    let airgapAcknowledged = false;
+    if (security.requiresConsent) {
+      console.log('\nProtected permissions requested:');
+      for (const permId of security.protectedPermissions) {
+        const meta = describePermission(permId);
+        console.log(`  - ${permId}: ${meta.description}`);
+      }
+      if (security.airgapViolation) {
+        console.warn(`\nCRITICAL WARNING: ${security.warnings[0]}`);
+      }
+
+      if (yes) {
+        airgapAcknowledged = !!security.airgapViolation;
+      } else {
+        if (!process.stdin.isTTY) {
+          throw new Error('protected permissions require confirmation (re-run interactively or pass --yes)');
+        }
+        const ans = await askLine('\nAllow these permissions and install? [y/N] ');
+        if (!/^y(?:es)?$/i.test(ans)) {
+          console.log('install-plugin: cancelled');
+          return;
+        }
+        if (security.airgapViolation) {
+          const ack = await askLine('Type ALLOW to acknowledge the screen telemetry + egress warning: ');
+          if (ack !== 'ALLOW') {
+            console.log('install-plugin: cancelled (air-gap risk not acknowledged)');
+            return;
+          }
+          airgapAcknowledged = true;
+        }
+      }
+    }
+
+    const profile = loadProfile();
+    const dest = commitStagedPlugin(staged, {
+      pluginsDir: pluginsDir(),
+      profile,
+      grantedPermissions: manifest.permissions,
+      airgapAcknowledged,
+    });
+    saveProfile(profile, { immediate: true });
+    mirrorPluginResource(manifest.id, dest);
+    console.log(`install-plugin: ${manifest.id} -> ${dest}`);
+  } finally {
+    staged.cleanup();
+  }
+}
+
+if (require.main === module) {
+  runInstallCli(process.argv.slice(2)).catch((err) => {
+    die(err.message || String(err));
+  });
+}
+
+module.exports = { runInstallCli };

@@ -3,8 +3,8 @@
   /* Panel surface — ~82% opaque near-black + blur (set on .atrium-stage). */
   --atrium-bg: rgba(8, 10, 12, 0.82);
   --atrium-bg-elevated: rgba(14, 18, 20, 0.90);
-  --atrium-bg-card: rgba(255, 255, 255, 0.05);
-  --atrium-bg-recess: rgba(0, 0, 0, 0.28);
+  --atrium-bg-card: rgba(8, 14, 16, 0.38);
+  --atrium-bg-recess: rgba(0, 0, 0, 0.34);
 
   /* Accent swaps per tab via --atrium-accent (shell sets data-accent). */
   --atrium-accent: #2dd4bf;
@@ -25,8 +25,8 @@
   --atrium-danger: #fb7185;
   --atrium-info: #7dd3fc;
   --atrium-text: #f5fff9;
-  --atrium-text-muted: #c5d4ce;
-  --atrium-text-dim: #8fa39b;
+  --atrium-text-muted: #d4e4dd;
+  --atrium-text-dim: #b2c7be;
 
   --atrium-stat-fps: #6ee7b7;
   --atrium-stat-frametime: #7dd3fc;
@@ -124,8 +124,391 @@
 :root[data-theme="theme2"] .atrium-ticks::before,
 :root[data-theme="theme2"] .atrium-ticks::after,
 :root[data-theme="theme2"] .atrium-ticks-bl,
-:root[data-theme="theme2"] .atrium-ticks-br {
+:root[data-theme="theme2"] .atrium-ticks-br,
+:root[data-theme="theme3"] .atrium-stage::before,
+:root[data-theme="theme3"] .atrium-stage::after,
+:root[data-theme="theme3"] .atrium-ticks::before,
+:root[data-theme="theme3"] .atrium-ticks::after,
+:root[data-theme="theme3"] .atrium-ticks-bl,
+:root[data-theme="theme3"] .atrium-ticks-br,
+:root[data-theme="theme4"] .atrium-stage::before,
+:root[data-theme="theme4"] .atrium-stage::after,
+:root[data-theme="theme4"] .atrium-ticks::before,
+:root[data-theme="theme4"] .atrium-ticks::after,
+:root[data-theme="theme4"] .atrium-ticks-bl,
+:root[data-theme="theme4"] .atrium-ticks-br,
+:root[data-theme="theme5"] .atrium-stage::before,
+:root[data-theme="theme5"] .atrium-stage::after,
+:root[data-theme="theme5"] .atrium-ticks::before,
+:root[data-theme="theme5"] .atrium-ticks::after,
+:root[data-theme="theme5"] .atrium-ticks-bl,
+:root[data-theme="theme5"] .atrium-ticks-br {
   display: none;
+}
+
+/* Theme 3: 1:1 GNOME HIG / Libadwaita Dark */
+:root[data-theme="theme3"],
+[data-theme="theme3"],
+:root[data-theme="theme3"] [data-accent],
+[data-theme="theme3"] [data-accent] {
+  --atrium-bg: #242424;          /* --window-bg-color */
+  --atrium-bg-elevated: #303030; /* --headerbar-bg-color */
+  --atrium-bg-card: rgba(255, 255, 255, 0.08); /* --card-bg-color */
+  --atrium-bg-recess: #1e1e1e;   /* --view-bg-color */
+
+  /* Official GNOME Blue accent (@blue_3 / dark-mode fg #78aeed) */
+  --atrium-accent: #78aeed;
+  --atrium-accent-bg: #3584e4;
+  --atrium-accent-soft: rgba(53, 132, 228, 0.22);
+  --atrium-accent-border: rgba(53, 132, 228, 0.65);
+  --atrium-tab-indicator: #3584e4;
+
+  --atrium-border: rgba(255, 255, 255, 0.15);
+  --atrium-border-subtle: rgba(255, 255, 255, 0.08);
+  --atrium-highlight-top: none;
+  --atrium-primary: #3584e4;
+  --atrium-primary-soft: rgba(53, 132, 228, 0.22);
+  --atrium-warm: #f8e45c;   /* @yellow_2 */
+  --atrium-warm-soft: rgba(248, 228, 92, 0.16);
+  --atrium-danger: #ff7b63; /* --destructive-color */
+  --atrium-info: #99c1f1;   /* @blue_1 */
+
+  --atrium-stat-fps: #57e389;       /* @green_2 */
+  --atrium-stat-frametime: #62a0ea; /* @blue_2 */
+  --atrium-stat-lows: #f6d32d;      /* @yellow_3 */
+  --atrium-stat-cpu: #ff7b63;       /* @red_1 / destructive */
+  --atrium-stat-ram: #99c1f1;       /* @blue_1 */
+  --atrium-stat-self: #dc8add;      /* @purple_1 */
+  --atrium-stat-surf: #deddda;      /* @light_3 */
+
+  --atrium-font-sans: "Adwaita Sans", "Cantarell", "Inter", system-ui, sans-serif;
+  --atrium-font-mono: "Adwaita Mono", "Source Code Pro", "JetBrains Mono", ui-monospace, monospace;
+  --atrium-text: #ffffff;
+  --atrium-text-muted: rgba(255, 255, 255, 0.70);
+  --atrium-text-dim: rgba(255, 255, 255, 0.55);
+
+  --atrium-radius: 12px;
+  --atrium-radius-sm: 6px;
+  --atrium-blur: none;
+  --atrium-glass: #242424;
+  --atrium-glass-border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+:root[data-theme="theme3"] .atrium-stage,
+:root[data-theme="theme3"] .atrium-panel,
+[data-theme="theme3"] .atrium-stage,
+[data-theme="theme3"] .atrium-panel {
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 2px 8px 2px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-theme="theme3"] .atrium-card,
+:root[data-theme="theme3"] .atrium-toggle,
+:root[data-theme="theme3"] .atrium-slider-row,
+[data-theme="theme3"] .atrium-card,
+[data-theme="theme3"] .atrium-toggle,
+[data-theme="theme3"] .atrium-slider-row {
+  border-radius: 12px;
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-theme="theme3"] .atrium-section-title,
+[data-theme="theme3"] .atrium-section-title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+:root[data-theme="theme3"] .atrium-section-title::after,
+[data-theme="theme3"] .atrium-section-title::after {
+  display: none;
+}
+
+:root[data-theme="theme3"] .atrium-toggle .track,
+[data-theme="theme3"] .atrium-toggle .track {
+  width: 46px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+}
+
+:root[data-theme="theme3"] .atrium-toggle .track::after,
+[data-theme="theme3"] .atrium-toggle .track::after {
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="theme3"] .atrium-toggle[aria-checked="true"] .track,
+:root[data-theme="theme3"] .atrium-toggle.is-on .track,
+[data-theme="theme3"] .atrium-toggle[aria-checked="true"] .track,
+[data-theme="theme3"] .atrium-toggle.is-on .track {
+  background: #3584e4;
+}
+
+:root[data-theme="theme3"] .atrium-toggle[aria-checked="true"] .track::after,
+:root[data-theme="theme3"] .atrium-toggle.is-on .track::after,
+[data-theme="theme3"] .atrium-toggle[aria-checked="true"] .track::after,
+[data-theme="theme3"] .atrium-toggle.is-on .track::after {
+  transform: translateX(20px);
+  background: #ffffff;
+}
+
+:root[data-theme="theme3"] .atrium-slider .track,
+[data-theme="theme3"] .atrium-slider .track {
+  height: 4px;
+  margin-top: -2px;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+:root[data-theme="theme3"] .atrium-slider .fill,
+[data-theme="theme3"] .atrium-slider .fill {
+  background: #3584e4;
+  border-right: none;
+}
+
+:root[data-theme="theme3"] .atrium-slider .thumb,
+[data-theme="theme3"] .atrium-slider .thumb {
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  background: #ffffff;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="theme3"] .atrium-seg button[aria-pressed="true"],
+:root[data-theme="theme3"] .atrium-seg button.is-active,
+[data-theme="theme3"] .atrium-seg button[aria-pressed="true"],
+[data-theme="theme3"] .atrium-seg button.is-active {
+  background: #3584e4;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-theme="theme3"] .atrium-focusable:focus-visible,
+[data-theme="theme3"] .atrium-focusable:focus-visible {
+  outline: 2px solid rgba(53, 132, 228, 0.8);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Theme 4: 1:1 GNOME HIG / Libadwaita Dark + Blur my Shell (sigma 30, brightness 0.6) */
+:root[data-theme="theme4"],
+[data-theme="theme4"],
+:root[data-theme="theme4"] [data-accent],
+[data-theme="theme4"] [data-accent] {
+  --atrium-bg: rgba(12, 12, 16, 0.54);
+  --atrium-bg-elevated: rgba(16, 16, 22, 0.60);
+  --atrium-bg-card: rgba(10, 10, 14, 0.34);
+  --atrium-bg-recess: rgba(0, 0, 0, 0.38);
+
+  --atrium-accent: #78aeed;
+  --atrium-accent-bg: #3584e4;
+  --atrium-accent-soft: rgba(53, 132, 228, 0.22);
+  --atrium-accent-border: rgba(53, 132, 228, 0.65);
+  --atrium-tab-indicator: #3584e4;
+
+  --atrium-border: rgba(255, 255, 255, 0.11);
+  --atrium-border-subtle: rgba(255, 255, 255, 0.07);
+  --atrium-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --atrium-primary: #3584e4;
+  --atrium-primary-soft: rgba(53, 132, 228, 0.22);
+  --atrium-warm: #f8e45c;
+  --atrium-warm-soft: rgba(248, 228, 92, 0.16);
+  --atrium-danger: #ff7b63;
+  --atrium-info: #99c1f1;
+
+  --atrium-stat-fps: #57e389;
+  --atrium-stat-frametime: #62a0ea;
+  --atrium-stat-lows: #f6d32d;
+  --atrium-stat-cpu: #ff7b63;
+  --atrium-stat-ram: #99c1f1;
+  --atrium-stat-self: #dc8add;
+  --atrium-stat-surf: #deddda;
+
+  --atrium-font-sans: "Adwaita Sans", "Cantarell", "Inter", system-ui, sans-serif;
+  --atrium-font-mono: "Adwaita Mono", "Source Code Pro", "JetBrains Mono", ui-monospace, monospace;
+  --atrium-text: #ffffff;
+  --atrium-text-muted: rgba(255, 255, 255, 0.84);
+  --atrium-text-dim: rgba(255, 255, 255, 0.72);
+
+  --atrium-radius: 14px;
+  --atrium-radius-sm: 10px;
+  --atrium-blur: blur(26px) brightness(0.75) saturate(1.15);
+  --atrium-glass: rgba(12, 12, 16, 0.54);
+  --atrium-glass-border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+:root[data-theme="theme4"] .atrium-stage,
+:root[data-theme="theme4"] .atrium-panel,
+[data-theme="theme4"] .atrium-stage,
+[data-theme="theme4"] .atrium-panel {
+  border-color: var(--atrium-border);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), var(--atrium-highlight-top);
+  backdrop-filter: var(--atrium-blur);
+  -webkit-backdrop-filter: var(--atrium-blur);
+}
+
+:root[data-theme="theme4"] .atrium-card,
+:root[data-theme="theme4"] .atrium-toggle,
+:root[data-theme="theme4"] .atrium-slider-row,
+[data-theme="theme4"] .atrium-card,
+[data-theme="theme4"] .atrium-toggle,
+[data-theme="theme4"] .atrium-slider-row {
+  border-radius: 14px;
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme="theme4"] .atrium-section-title,
+[data-theme="theme4"] .atrium-section-title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+:root[data-theme="theme4"] .atrium-section-title::after,
+[data-theme="theme4"] .atrium-section-title::after {
+  display: none;
+}
+
+:root[data-theme="theme4"] .atrium-toggle .track,
+[data-theme="theme4"] .atrium-toggle .track {
+  width: 46px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.18);
+  border: none;
+}
+
+:root[data-theme="theme4"] .atrium-toggle .track::after,
+[data-theme="theme4"] .atrium-toggle .track::after {
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="theme4"] .atrium-toggle[aria-checked="true"] .track,
+:root[data-theme="theme4"] .atrium-toggle.is-on .track,
+[data-theme="theme4"] .atrium-toggle[aria-checked="true"] .track,
+[data-theme="theme4"] .atrium-toggle.is-on .track {
+  background: #3584e4;
+}
+
+:root[data-theme="theme4"] .atrium-toggle[aria-checked="true"] .track::after,
+:root[data-theme="theme4"] .atrium-toggle.is-on .track::after,
+[data-theme="theme4"] .atrium-toggle[aria-checked="true"] .track::after,
+[data-theme="theme4"] .atrium-toggle.is-on .track::after {
+  transform: translateX(20px);
+  background: #ffffff;
+}
+
+:root[data-theme="theme4"] .atrium-slider .track,
+[data-theme="theme4"] .atrium-slider .track {
+  height: 4px;
+  margin-top: -2px;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-theme="theme4"] .atrium-slider .fill,
+[data-theme="theme4"] .atrium-slider .fill {
+  background: #3584e4;
+  border-right: none;
+}
+
+:root[data-theme="theme4"] .atrium-slider .thumb,
+[data-theme="theme4"] .atrium-slider .thumb {
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  background: #ffffff;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="theme4"] .atrium-seg button[aria-pressed="true"],
+:root[data-theme="theme4"] .atrium-seg button.is-active,
+[data-theme="theme4"] .atrium-seg button[aria-pressed="true"],
+[data-theme="theme4"] .atrium-seg button.is-active {
+  background: #3584e4;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-theme="theme4"] .atrium-focusable:focus-visible,
+[data-theme="theme4"] .atrium-focusable:focus-visible {
+  outline: 2px solid rgba(53, 132, 228, 0.8);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Theme 5: Catppuccin Mocha */
+:root[data-theme="theme5"],
+[data-theme="theme5"],
+:root[data-theme="theme5"] [data-accent],
+[data-theme="theme5"] [data-accent] {
+  --atrium-bg: #1e1e2e;          /* Base */
+  --atrium-bg-elevated: #181825; /* Mantle */
+  --atrium-bg-card: #313244;     /* Surface0 */
+  --atrium-bg-recess: #11111b;   /* Crust */
+
+  --atrium-accent: #cba6f7;      /* Mauve */
+  --atrium-accent-soft: rgba(203, 166, 247, 0.18);
+  --atrium-accent-border: rgba(203, 166, 247, 0.45);
+  --atrium-tab-indicator: #cba6f7;
+
+  --atrium-border: #45475a;      /* Surface1 */
+  --atrium-border-subtle: rgba(186, 194, 222, 0.14);
+  --atrium-highlight-top: none;
+  --atrium-primary: #cba6f7;
+  --atrium-primary-soft: rgba(203, 166, 247, 0.18);
+  --atrium-warm: #fab387;        /* Peach */
+  --atrium-warm-soft: rgba(250, 179, 135, 0.16);
+  --atrium-danger: #f38ba8;      /* Red */
+  --atrium-info: #89b4fa;        /* Blue */
+
+  --atrium-stat-fps: #a6e3a1;       /* Green */
+  --atrium-stat-frametime: #89dceb; /* Sky */
+  --atrium-stat-lows: #f9e2af;      /* Yellow */
+  --atrium-stat-cpu: #f38ba8;       /* Red */
+  --atrium-stat-ram: #94e2d5;       /* Teal */
+  --atrium-stat-self: #f5c2e7;      /* Pink */
+  --atrium-stat-surf: #cdd6f4;      /* Text */
+
+  --atrium-text: #cdd6f4;
+  --atrium-text-muted: #bac2de;
+  --atrium-text-dim: #7f849c;
+
+  --atrium-radius: 12px;
+  --atrium-radius-sm: 8px;
+  --atrium-blur: none;
+  --atrium-glass: #1e1e2e;
+  --atrium-glass-border: 1px solid #45475a;
+}
+
+:root[data-theme="theme5"] .atrium-stage,
+:root[data-theme="theme5"] .atrium-panel,
+[data-theme="theme5"] .atrium-stage,
+[data-theme="theme5"] .atrium-panel {
+  border-color: var(--atrium-border);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 @media (max-height: 800px) {

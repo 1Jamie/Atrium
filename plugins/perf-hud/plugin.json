@@ -1,6 +1,18 @@
 {
   "id": "perf-hud",
   "name": "Perf HUD",
-  "version": "0.3.0",
-  "host": "host.js"
+  "version": "0.3.1",
+  "host": "host.js",
+  "permissions": [
+    "ui:dock",
+    "ui:overlay",
+    "ui:action",
+    "telemetry:frame-stats",
+    "storage"
+  ],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "profile",
+    "local_derived_signals": "none"
+  }
 }

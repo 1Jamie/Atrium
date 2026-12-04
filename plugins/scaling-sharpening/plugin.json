@@ -1,6 +1,17 @@
 {
   "id": "scaling-sharpening",
   "name": "Scaling & Sharpening",
-  "version": "0.1.0",
-  "host": "host.js"
+  "version": "0.1.1",
+  "host": "host.js",
+  "permissions": [
+    "ui:dock",
+    "ui:action",
+    "shell:control",
+    "storage"
+  ],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "profile",
+    "local_derived_signals": "none"
+  }
 }

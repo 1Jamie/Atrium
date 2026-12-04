@@ -25,6 +25,9 @@ export ATRIUM_ROOT
 
 if [[ "${1:-}" == "--install-plugin" ]]; then
   shift
+  if [[ -x "${ATRIUM_ROOT}/atrium-host" ]]; then
+    exec "${ATRIUM_ROOT}/atrium-host" --install-plugin "$@"
+  fi
   exec node "${ATRIUM_ROOT}/scripts/install-plugin.js" "$@"
 fi
 if [[ "${1:-}" == "--remove-plugin" ]]; then

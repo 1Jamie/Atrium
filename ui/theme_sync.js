@@ -7,6 +7,10 @@
     document.documentElement.setAttribute('data-theme', String(theme));
   }
 
+  if (!document.documentElement.getAttribute('data-theme')) {
+    applyTheme('theme4');
+  }
+
   window.addEventListener('atrium-theme', (e) => applyTheme(e.detail && e.detail.theme));
   window.addEventListener('atrium-shell-chrome', (e) => {
     if (e.detail && e.detail.theme) applyTheme(e.detail.theme);

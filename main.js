@@ -12,6 +12,19 @@
  */
 const fs = require('fs');
 const path = require('path');
+
+// Handle CLI plugin installation before Lotus GUI warmup (works inside SEA atrium-host too).
+if (process.argv[2] === '--install-plugin') {
+  const { runInstallCli } = require('./scripts/install-plugin');
+  runInstallCli(process.argv.slice(3))
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error(`install-plugin: ${err.message || err}`);
+      process.exit(1);
+    });
+  return;
+}
+
 const { app } = require('@lotus-gui/core');
 const { startShell } = require('./lib/shell');
 

@@ -1,6 +1,20 @@
 {
   "id": "atrium-buddy",
   "name": "Atrium Buddy (Oggy)",
-  "version": "0.1.0",
-  "host": "host.js"
+  "version": "0.1.1",
+  "host": "host.js",
+  "permissions": [
+    "ui:dock",
+    "ui:overlay",
+    "ui:action",
+    "telemetry:game-activity",
+    "storage"
+  ],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "profile",
+    "local_derived_signals": [
+      "game-activity-18x36"
+    ]
+  }
 }

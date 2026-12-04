@@ -13,7 +13,7 @@ const {
 describe('profile settings', () => {
   it('provides expected defaults', () => {
     const s = defaultSettings();
-    assert.equal(s.theme, 'theme1');
+    assert.equal(s.theme, 'theme4');
     assert.equal(s.touchNative, true);
     assert.equal(s.touchDebounceMs, 200);
     assert.equal(s.touchRotation, 'auto');
@@ -25,7 +25,7 @@ describe('profile settings', () => {
   it('clamps and normalizes invalid values in resolveSettings', () => {
     const resolved = resolveSettings({
       settings: {
-        theme: 'THEME2',
+        theme: 'THEME1',
         touchNative: false,
         touchDebounceMs: 99999,
         touchRotation: 'bad',
@@ -34,7 +34,10 @@ describe('profile settings', () => {
         pacing: 'VRR',
       },
     });
-    assert.equal(resolved.theme, 'theme2');
+    assert.equal(resolved.theme, 'theme1');
+    assert.equal(resolveSettings({ settings: { theme: 'THEME3' } }).theme, 'theme3');
+    assert.equal(resolveSettings({ settings: { theme: 'THEME4' } }).theme, 'theme4');
+    assert.equal(resolveSettings({ settings: { theme: 'THEME5' } }).theme, 'theme5');
     assert.equal(resolved.touchNative, false);
     assert.equal(resolved.touchDebounceMs, 2000);
     assert.equal(resolved.touchRotation, 'auto');

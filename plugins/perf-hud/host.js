@@ -342,6 +342,98 @@ function normalizeOverlayFields(cfg) {
 
 const PILL_W = 300;
 
+const PERF_DETAIL_LEVELS = Object.freeze([
+  {
+    id: 'l1',
+    badge: 'L1',
+    label: 'Minimal',
+    fields: {
+      fps: true,
+      frametime: false,
+      lows: false,
+      cpu: false,
+      ram: false,
+      self: false,
+      pool: false,
+      surf: false,
+      graph: false,
+    },
+  },
+  {
+    id: 'l2',
+    badge: 'L2',
+    label: 'Basic',
+    fields: {
+      fps: true,
+      frametime: true,
+      lows: false,
+      cpu: true,
+      ram: true,
+      self: false,
+      pool: false,
+      surf: false,
+      graph: false,
+    },
+  },
+  {
+    id: 'l3',
+    badge: 'L3',
+    label: 'Detailed',
+    fields: {
+      fps: true,
+      frametime: true,
+      lows: true,
+      cpu: true,
+      ram: true,
+      self: false,
+      pool: false,
+      surf: true,
+      graph: true,
+    },
+  },
+  {
+    id: 'l4',
+    badge: 'L4',
+    label: 'Verbose',
+    fields: {
+      fps: true,
+      frametime: true,
+      lows: true,
+      cpu: true,
+      ram: true,
+      self: true,
+      pool: true,
+      surf: true,
+      graph: true,
+    },
+  },
+]);
+
+const DETAIL_FIELD_KEYS = ['fps', 'frametime', 'lows', 'cpu', 'ram', 'self', 'pool', 'surf', 'graph'];
+
+function detectDetailLevel(fields) {
+  const f = fields || {};
+  for (let i = 0; i < PERF_DETAIL_LEVELS.length; i++) {
+    const preset = PERF_DETAIL_LEVELS[i].fields;
+    if (DETAIL_FIELD_KEYS.every((k) => !!f[k] === !!preset[k])) {
+      return i;
+    }
+  }
+  if (f.self || f.pool) return 3;
+  if (f.lows || f.surf || f.graph) return 2;
+  if (f.cpu || f.ram || f.frametime) return 1;
+  return 0;
+}
+
+function nextDetailFields(fields) {
+  const cur = detectDetailLevel(fields);
+  const next = PERF_DETAIL_LEVELS[(cur + 1) % PERF_DETAIL_LEVELS.length];
+  return normalizeOverlayFields({
+    ...(fields || {}),
+    ...next.fields,
+  });
+}
+
 function pillHeightFor(fields, isUma = false) {
   const heroOn = !!(fields.fps || fields.frametime);
   const hasRows =
@@ -561,20 +653,9 @@ async function activate(ctx) {
       id: 'detail',
       label: 'Perf Detail',
       icon: '▤',
-      badge: () => (overlayFields.cpu || overlayFields.ram || overlayFields.lows ? 'FULL' : 'MIN'),
+      badge: () => PERF_DETAIL_LEVELS[detectDetailLevel(overlayFields)].badge,
       onTap() {
-        const isFull = !!(overlayFields.cpu || overlayFields.ram || overlayFields.lows);
-        overlayFields = normalizeOverlayFields({
-          ...overlayFields,
-          fps: true,
-          frametime: true,
-          lows: !isFull,
-          cpu: !isFull,
-          ram: !isFull,
-          self: !isFull,
-          pool: !isFull,
-          surf: !isFull,
-        });
+        overlayFields = nextDetailFields(overlayFields);
         ctx.storage.set('overlayFields', overlayFields);
         broadcastConfig();
       },
@@ -626,4 +707,10 @@ async function deactivate(ctx) {
   if (ctx && typeof ctx.disposeAll === 'function') ctx.disposeAll();
 }
 
-module.exports = { activate, deactivate };
+module.exports = {
+  activate,
+  deactivate,
+  PERF_DETAIL_LEVELS,
+  detectDetailLevel,
+  nextDetailFields,
+};

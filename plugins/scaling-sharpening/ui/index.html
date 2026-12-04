@@ -30,8 +30,7 @@
       max-width: 1100px;
       margin: 0 auto;
       width: 100%;
-      flex: 1 1 auto;
-      min-height: 0;
+      align-items: start;
     }
     @media (max-width: 900px) {
       .grid { grid-template-columns: 1fr; }
@@ -77,9 +76,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      height: 100%;
       min-height: 220px;
-      overflow: hidden;
     }
     .pipeline .flow {
       display: flex;
@@ -124,10 +121,6 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: min(520px, 58vh);
-      overflow-y: auto;
-      padding-right: 2px;
-      flex: 1 1 auto;
     }
     .flow-v-step {
       display: flex;
@@ -135,17 +128,17 @@
       justify-content: space-between;
       padding: 7px 10px;
       border-radius: var(--atrium-radius-sm);
-      background: rgba(0,0,0,0.24);
+      background: rgba(0,0,0,0.36);
       border: 1px solid var(--atrium-border-subtle);
       font-size: 11px;
       gap: 8px;
     }
     .flow-v-step .step-tag {
       font-weight: 700;
-      color: var(--atrium-text-dim);
+      color: var(--atrium-text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      font-size: 10px;
+      font-size: 10.5px;
       flex: 0 0 auto;
     }
     .flow-v-step .step-name {
@@ -197,10 +190,10 @@
       white-space: normal;
     }
     .flow-v-step .step-hint {
-      font-size: 10px;
+      font-size: 11.5px;
       font-weight: 500;
       line-height: 1.35;
-      color: var(--atrium-text-dim);
+      color: var(--atrium-text-muted);
       font-family: var(--atrium-font-sans, inherit);
     }
     .pipeline-head {
@@ -219,9 +212,9 @@
       font-weight: 750;
     }
     .pipeline-blurb {
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1.4;
-      color: var(--atrium-text-dim);
+      color: var(--atrium-text-muted);
       margin-bottom: 4px;
     }
 
@@ -236,7 +229,7 @@
     }
     .a4k-info {
       font-size: 12px;
-      color: var(--atrium-text-dim);
+      color: var(--atrium-text-muted);
       line-height: 1.4;
       margin-top: 4px;
     }
@@ -255,7 +248,7 @@
           <div class="atrium-seg" id="modeSeg" role="group" aria-label="Upscaler mode">
             <button type="button" class="atrium-focusable" data-mode="off" tabindex="0">Off</button>
             <button type="button" class="atrium-focusable" data-mode="sgsr" tabindex="0">SGSR 1.0</button>
-            <button type="button" class="atrium-focusable" data-mode="asgsr" tabindex="0">A-SGSR</button>
+            <button type="button" class="atrium-focusable" data-mode="asgsr" tabindex="0">Petal-SR</button>
             <button type="button" class="atrium-focusable" data-mode="fsr1" tabindex="0">FSR 1.0</button>
             <button type="button" class="atrium-focusable" data-mode="anime4k" tabindex="0">Anime4K</button>
           </div>
@@ -345,11 +338,11 @@
           </div>
         </section>
 
-        <!-- A-SGSR Parameters -->
+        <!-- Petal-SR Parameters -->
         <section class="atrium-section asgsr-only" id="asgsrSection" hidden>
-          <div class="atrium-section-title">A-SGSR parameters</div>
+          <div class="atrium-section-title">Petal-SR parameters</div>
           <div class="a4k-info" style="font-size:11px; margin-bottom:8px;">
-            Tuned baseline: floor 0.02 · ceil 0.065 · diag 0.40 · dither 0.30 · tangent 0.35 · bite 0.35 · RCAS 0.15.
+            Tuned baseline: floor 0.02 · ceil 0.07 · diag 0.45 · dither 0.30 · tangent 0.40 · bite 0.90 · RCAS 0.15.
             Variance gate falls back to bilinear on soft gradients; tangent warp + edge bite close the FSR1 curve gap.
           </div>
           <div class="atrium-slider-row">
@@ -370,7 +363,7 @@
             </div>
             <div class="control atrium-stepper">
               <button type="button" class="atrium-focusable" id="asgsrVarCeilDec" tabindex="0">−</button>
-              <span class="val atrium-num" id="asgsrVarCeilVal">0.065</span>
+              <span class="val atrium-num" id="asgsrVarCeilVal">0.070</span>
               <button type="button" class="atrium-focusable" id="asgsrVarCeilInc" tabindex="0">+</button>
             </div>
           </div>
@@ -381,7 +374,7 @@
             </div>
             <div class="control atrium-stepper">
               <button type="button" class="atrium-focusable" id="asgsrDiagDec" tabindex="0">−</button>
-              <span class="val atrium-num" id="asgsrDiagVal">0.40</span>
+              <span class="val atrium-num" id="asgsrDiagVal">0.45</span>
               <button type="button" class="atrium-focusable" id="asgsrDiagInc" tabindex="0">+</button>
             </div>
           </div>
@@ -392,7 +385,7 @@
             </div>
             <div class="control atrium-stepper">
               <button type="button" class="atrium-focusable" id="asgsrTangentDec" tabindex="0">−</button>
-              <span class="val atrium-num" id="asgsrTangentVal">0.35</span>
+              <span class="val atrium-num" id="asgsrTangentVal">0.40</span>
               <button type="button" class="atrium-focusable" id="asgsrTangentInc" tabindex="0">+</button>
             </div>
           </div>
@@ -403,7 +396,7 @@
             </div>
             <div class="control atrium-stepper">
               <button type="button" class="atrium-focusable" id="asgsrBiteDec" tabindex="0">−</button>
-              <span class="val atrium-num" id="asgsrBiteVal">0.35</span>
+              <span class="val atrium-num" id="asgsrBiteVal">0.90</span>
               <button type="button" class="atrium-focusable" id="asgsrBiteInc" tabindex="0">+</button>
             </div>
           </div>
@@ -418,7 +411,7 @@
               <button type="button" class="atrium-focusable" id="asgsrDitherInc" tabindex="0">+</button>
             </div>
           </div>
-          <button type="button" class="atrium-toggle atrium-focusable" id="asgsrNoiseToggle" role="switch" aria-checked="true" tabindex="0">
+          <button type="button" class="atrium-toggle atrium-focusable" id="asgsrNoiseToggle" role="switch" aria-checked="false" tabindex="0">
             <span>Perceptual Noise Mask</span>
             <span class="track" aria-hidden="true"></span>
           </button>
@@ -443,7 +436,7 @@
             <span class="track" aria-hidden="true"></span>
           </button>
           <div class="a4k-info asgsr-only" id="asgsrRcasHint" hidden style="font-size:11px; margin-bottom:6px;">
-            A-SGSR tuned RCAS baseline is 0.15 (range 0.10–0.20). Raise stops if RCAS reintroduces stair-steps on curves.
+            Petal-SR tuned RCAS baseline is 0.15 (range 0.10–0.20). Raise stops if RCAS reintroduces stair-steps on curves.
           </div>
           <div class="atrium-slider-row">
             <div class="copy">
@@ -484,7 +477,7 @@
 
       <!-- Right Column: Interactive Stage Graph / Pipeline -->
       <div class="col">
-        <section class="atrium-section" style="height:100%">
+        <section class="atrium-section">
           <div class="atrium-section-title">Pipeline Stages</div>
           <div class="atrium-card pipeline">
             <div class="pipeline-head">
@@ -509,12 +502,12 @@
       sgsrEdgeSharpness: 2,
       sgsrUseEdgeDirection: true,
       asgsrVarianceFloor: 0.02,
-      asgsrVarianceCeil: 0.065,
-      asgsrDiagWeight: 0.4,
+      asgsrVarianceCeil: 0.07,
+      asgsrDiagWeight: 0.45,
       asgsrDitherAmp: 0.3,
-      asgsrTangentShift: 0.35,
-      asgsrEdgeSharpness: 0.35,
-      asgsrPerceptualNoise: true,
+      asgsrTangentShift: 0.4,
+      asgsrEdgeSharpness: 0.9,
+      asgsrPerceptualNoise: false,
       asgsrPerceptualNoiseAmp: 0.03,
       rcasSharpnessStops: 0.15,
       anime4kMode: 'a',
@@ -658,24 +651,24 @@
     function buildAsgsrStages(dims) {
       const { rw, rh, ow, oh, ratio } = dims;
       const floor = clampAsgsrNum(state.asgsrVarianceFloor, 0, 0.1, 0.02).toFixed(3);
-      const ceil = clampAsgsrNum(state.asgsrVarianceCeil, 0, 0.15, 0.065).toFixed(3);
-      const diag = clampAsgsrNum(state.asgsrDiagWeight, 0, 1, 0.4).toFixed(2);
-      const tangent = clampAsgsrNum(state.asgsrTangentShift, 0, 1, 0.35).toFixed(2);
-      const bite = clampAsgsrNum(state.asgsrEdgeSharpness, 0, 1, 0.35).toFixed(2);
+      const ceil = clampAsgsrNum(state.asgsrVarianceCeil, 0, 0.15, 0.07).toFixed(3);
+      const diag = clampAsgsrNum(state.asgsrDiagWeight, 0, 1, 0.45).toFixed(2);
+      const tangent = clampAsgsrNum(state.asgsrTangentShift, 0, 1, 0.4).toFixed(2);
+      const bite = clampAsgsrNum(state.asgsrEdgeSharpness, 0, 1, 0.9).toFixed(2);
       const dither = clampAsgsrNum(state.asgsrDitherAmp, 0, 2, 0.3).toFixed(2);
-      const noiseOn = state.asgsrPerceptualNoise !== false;
+      const noiseOn = state.asgsrPerceptualNoise === true;
       const noiseAmp = clampAsgsrNum(state.asgsrPerceptualNoiseAmp, 0, 0.1, 0.03).toFixed(2);
       return [
         {
           tag: 'Source',
           name: `Game surface ${rw}×${rh}`,
-          hint: 'A-SGSR fetches a 3×3 neighborhood + two tangent bilinear taps.',
+          hint: 'Petal-SR fetches a 3×3 neighborhood + two tangent bilinear taps.',
           status: 'Raw',
         },
         {
           tag: 'Variance',
           name: 'Luma range → smoothstep gate',
-          hint: `Floor ${floor} / ceil ${ceil}. Soft gradients fall toward bilinear; real edges open the A-SGSR path.`,
+          hint: `Floor ${floor} / ceil ${ceil}. Soft gradients fall toward bilinear; real edges open the Petal-SR path.`,
           status: `${floor}→${ceil}`,
         },
         {
@@ -726,7 +719,7 @@
         {
           tag: 'Target',
           name: `Host framebuffer ${ow}×${oh}`,
-          hint: 'Final nest size after A-SGSR (+ optional RCAS).',
+          hint: 'Final nest size after Petal-SR (+ optional RCAS).',
           status: `${ratio.toFixed(2)}×`,
         },
         rcasStage(),
@@ -865,7 +858,7 @@
           };
         case 'asgsr':
           return {
-            title: 'A-SGSR chain',
+            title: 'Petal-SR chain',
             blurb:
               'Lightweight 3×3 + tangent line. Variance gate protects flats; diag/tangent smooth curves; bite crisps edges; noise masks banding.',
           };

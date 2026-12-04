@@ -66,14 +66,14 @@ test('clampConfig with Anime4K', () => {
   assert.equal(custom.sharpenRcas, true);
 });
 
-test('clampConfig with A-SGSR knobs', () => {
+test('clampConfig with Petal-SR (asgsr) knobs', () => {
   assert.equal(DEFAULTS.asgsrVarianceFloor, 0.02);
-  assert.equal(DEFAULTS.asgsrVarianceCeil, 0.065);
-  assert.equal(DEFAULTS.asgsrDiagWeight, 0.4);
+  assert.equal(DEFAULTS.asgsrVarianceCeil, 0.07);
+  assert.equal(DEFAULTS.asgsrDiagWeight, 0.45);
   assert.equal(DEFAULTS.asgsrDitherAmp, 0.3);
-  assert.equal(DEFAULTS.asgsrTangentShift, 0.35);
-  assert.equal(DEFAULTS.asgsrEdgeSharpness, 0.35);
-  assert.equal(DEFAULTS.asgsrPerceptualNoise, true);
+  assert.equal(DEFAULTS.asgsrTangentShift, 0.4);
+  assert.equal(DEFAULTS.asgsrEdgeSharpness, 0.9);
+  assert.equal(DEFAULTS.asgsrPerceptualNoise, false);
   assert.equal(DEFAULTS.asgsrPerceptualNoiseAmp, 0.03);
   assert.equal(DEFAULTS.rcasSharpnessStops, 0.15);
 
@@ -126,8 +126,17 @@ test('clampConfig with A-SGSR knobs', () => {
 });
 
 test('labelForBadge formatting for Anime4K', () => {
-  assert.equal(labelForBadge({ mode: 'asgsr' }), 'A-SGSR');
-  assert.equal(labelForBadge({ mode: 'asgsr', sharpenRcas: true }), 'A-SGSR+CAS');
+  assert.equal(parseMode('petal-sr'), 'asgsr');
+  assert.equal(DEFAULTS.asgsrVarianceFloor, 0.02);
+  assert.equal(DEFAULTS.asgsrVarianceCeil, 0.07);
+  assert.equal(DEFAULTS.asgsrDiagWeight, 0.45);
+  assert.equal(DEFAULTS.asgsrTangentShift, 0.4);
+  assert.equal(DEFAULTS.asgsrEdgeSharpness, 0.9);
+  assert.equal(DEFAULTS.asgsrDitherAmp, 0.3);
+  assert.equal(DEFAULTS.asgsrPerceptualNoise, false);
+
+  assert.equal(labelForBadge({ mode: 'asgsr' }), 'Petal-SR');
+  assert.equal(labelForBadge({ mode: 'asgsr', sharpenRcas: true }), 'Petal-SR+CAS');
   assert.equal(
     labelForBadge({ mode: 'anime4k', anime4kMode: 'a', anime4kTier: 'm' }),
     'A4K A (M)'

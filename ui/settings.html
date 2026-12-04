@@ -154,6 +154,80 @@
       border-color: var(--atrium-accent-border);
       background: var(--atrium-accent-soft);
     }
+    :root[data-theme="theme3"] .seg button.on,
+    :root[data-theme="theme3"] .pill-btn.on,
+    :root[data-theme="theme3"] .theme-opt.on,
+    :root[data-theme="theme4"] .seg button.on,
+    :root[data-theme="theme4"] .pill-btn.on,
+    :root[data-theme="theme4"] .theme-opt.on {
+      background: #3584e4;
+      border-color: #3584e4;
+      color: #ffffff;
+    }
+    :root[data-theme="theme4"] .backdrop {
+      background: rgba(0, 0, 0, 0.34);
+    }
+    :root[data-theme="theme4"] .drawer {
+      background: rgba(12, 12, 16, 0.50);
+      border-left: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    :root[data-theme="theme4"] .section {
+      background: rgba(255, 255, 255, 0.035);
+      border-color: rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+    }
+    :root[data-theme="theme4"] .theme-card {
+      background: rgba(0, 0, 0, 0.30);
+      border-color: rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+    }
+    .theme-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .theme-opt {
+      appearance: none;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .theme-opt:hover {
+      color: var(--atrium-text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .theme-opt.on {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+    .theme-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+    }
 
     .plugin-list {
       list-style: none;
@@ -171,11 +245,248 @@
       border: 1px solid var(--atrium-border-subtle);
       background: rgba(0, 0, 0, 0.25);
     }
-    .plugin-name { font-size: 13px; font-weight: 700; }
+    .plugin-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .plugin-meta {
       font-size: 11px;
       font-family: var(--atrium-font-mono);
       color: var(--atrium-text-dim);
+      margin-top: 2px;
+    }
+    .plugin-perms {
+      font-size: 11px;
+      color: var(--atrium-text-dim);
+      margin-top: 3px;
+    }
+    .plugin-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .plugin-badge {
+      font-size: 10px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      color: var(--atrium-text-muted);
+    }
+    .plugin-badge.pending {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.12);
+    }
+    .plugin-badge.error {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.5);
+      background: rgba(239, 68, 68, 0.14);
+    }
+    .plugin-badge.isolated {
+      color: #6ee7b7;
+      border-color: rgba(110, 231, 183, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .plugin-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .plugin-url-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .plugin-url-input {
+      flex: 1;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--atrium-text);
+      font-family: var(--atrium-font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .plugin-url-input:focus { border-color: var(--atrium-accent-border); }
+    .plugin-status-bar {
+      font-size: 12px;
+      color: var(--atrium-text-muted);
+      padding: 6px 10px;
+      border-radius: var(--atrium-radius-sm);
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--atrium-border-subtle);
+    }
+    .plugin-status-bar.error {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .plugin-status-bar[hidden] { display: none !important; }
+    .first-party-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .first-party-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px dashed var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+    .first-party-copy strong { display: block; font-size: 13px; font-weight: 700; }
+    .first-party-copy span { display: block; font-size: 11px; color: var(--atrium-text-dim); margin-top: 2px; }
+    .consent-card {
+      padding: 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(251, 191, 36, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .consent-card[hidden] { display: none !important; }
+    .consent-card.airgap {
+      border-color: rgba(248, 113, 113, 0.75);
+      background: rgba(220, 38, 38, 0.12);
+    }
+    .consent-title { font-size: 13px; font-weight: 750; }
+    .consent-policy {
+      font-size: 11px;
+      font-family: var(--atrium-font-mono);
+      color: var(--atrium-text-muted);
+      background: rgba(0, 0, 0, 0.28);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+    .consent-perms {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .consent-perms li {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .consent-perms li strong { display: block; font-size: 12px; }
+    .consent-perms li span { display: block; font-size: 11px; color: var(--atrium-text-dim); margin-top: 1px; }
+    .airgap-banner {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(248, 113, 113, 0.75);
+      background: rgba(220, 38, 38, 0.25);
+      color: #fecaca;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .airgap-banner[hidden] { display: none !important; }
+    .airgap-ack {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: #fecaca;
+      cursor: pointer;
+    }
+    .airgap-ack[hidden] { display: none !important; }
+    .consent-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .mini-btn {
+      appearance: none;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.38);
+      color: var(--atrium-text-muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--atrium-text); }
+    .mini-btn.accent {
+      color: var(--atrium-accent);
+      border-color: var(--atrium-accent-border);
+      background: var(--atrium-accent-soft);
+    }
+    .mini-btn.danger {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.14);
+    }
+    .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .launch-modal-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.52);
+    }
+    .launch-modal-wrap[hidden] { display: none !important; }
+    .launch-modal {
+      width: min(460px, 92vw);
+      max-height: 82vh;
+      overflow: auto;
+      padding: 20px;
+      border-radius: var(--atrium-radius);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: var(--atrium-bg);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), var(--atrium-highlight-top);
+      backdrop-filter: var(--atrium-blur);
+      -webkit-backdrop-filter: var(--atrium-blur);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .launch-modal h2 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .launch-modal p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--atrium-text-muted);
+    }
+    .launch-modal-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .launch-modal-list li {
+      padding: 8px 10px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 12px;
+    }
+    .launch-modal-list li strong { display: block; font-size: 13px; }
+    .launch-modal-list li span { display: block; font-size: 11px; color: var(--atrium-text-dim); margin-top: 2px; }
+    .launch-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
     }
     .pill-btn {
       appearance: none;
@@ -316,11 +627,58 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .about-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .about-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .about-row span.k {
+      color: var(--atrium-text-muted);
+      font-weight: 600;
+    }
+    .about-version {
+      font-family: var(--atrium-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--atrium-text);
+    }
+    .about-link {
+      color: var(--atrium-accent);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .about-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body data-accent="perf">
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Atrium Settings">
     <div class="backdrop" id="backdrop"></div>
+    <div class="launch-modal-wrap" id="launchConsentModal" hidden>
+      <div class="launch-modal" role="alertdialog" aria-modal="true" aria-labelledby="launchModalTitle">
+        <h2 id="launchModalTitle">Plugin Permissions Needed</h2>
+        <p id="launchModalNote">
+          The following plugins require permission approval before they can run. Review and allow them now, or skip to stay in game mode (they will remain disabled until approved in Settings).
+        </p>
+        <ul class="launch-modal-list" id="launchModalList"></ul>
+        <div class="launch-modal-actions">
+          <button type="button" class="mini-btn" id="launchDismissBtn">Not Now</button>
+          <button type="button" class="mini-btn accent" id="launchReviewBtn">Review Permissions</button>
+        </div>
+      </div>
+    </div>
     <aside class="drawer" id="drawer">
       <header class="drawer-head">
         <h1>Atrium Settings</h1>
@@ -382,15 +740,12 @@
 
         <section class="section">
           <div class="section-title">Display &amp; Pacing</div>
-          <div class="sub-row">
+          <div class="theme-card">
             <div class="sub-copy">
               <strong>Theme</strong>
-              <span>Botanical Glass (1) or Adwaita Slate (2)</span>
+              <span>Overlay surface style</span>
             </div>
-            <div class="seg" id="themeSeg">
-              <button type="button" data-theme="theme1">Theme 1</button>
-              <button type="button" data-theme="theme2">Theme 2</button>
-            </div>
+            <div class="theme-grid" id="themeGrid"></div>
           </div>
           <div class="sub-row">
             <div class="sub-copy">
@@ -406,8 +761,42 @@
         </section>
 
         <section class="section">
-          <div class="section-title">Plugins</div>
+          <div class="plugin-toolbar">
+            <div class="section-title">Plugins</div>
+            <button type="button" class="mini-btn" id="checkUpdatesBtn">Check Updates</button>
+          </div>
           <p class="row-note">On loads the plugin now. Off unloads it now.</p>
+
+          <div class="first-party-list" id="firstPartyList"></div>
+
+          <div class="plugin-url-row">
+            <input
+              type="text"
+              class="plugin-url-input"
+              id="pluginUrlInput"
+              placeholder="owner/repo or https://github.com/..."
+              aria-label="Install plugin from GitHub URL"
+            />
+            <button type="button" class="mini-btn accent" id="pluginUrlInstallBtn">Install</button>
+          </div>
+
+          <div class="plugin-status-bar" id="pluginStatusBar" hidden></div>
+
+          <div class="consent-card" id="consentCard" hidden>
+            <div class="consent-title" id="consentTitle">Permission Review</div>
+            <div class="consent-policy" id="consentPolicy"></div>
+            <div class="airgap-banner" id="airgapBanner" hidden></div>
+            <ul class="consent-perms" id="consentPermsList"></ul>
+            <label class="airgap-ack" id="airgapAckLabel" hidden>
+              <input type="checkbox" id="airgapAckCheckbox" />
+              <span>I understand this plugin combines screen activity telemetry with network access and accept the data exposure risk.</span>
+            </label>
+            <div class="consent-actions">
+              <button type="button" class="mini-btn" id="consentCancelBtn">Cancel</button>
+              <button type="button" class="mini-btn accent" id="consentApproveBtn">Allow &amp; Enable</button>
+            </div>
+          </div>
+
           <ul class="plugin-list" id="pluginList"></ul>
         </section>
 
@@ -431,6 +820,20 @@
             </div>
           </div>
         </section>
+
+        <section class="section">
+          <div class="section-title">About</div>
+          <div class="about-card">
+            <div class="about-row">
+              <span class="k">Atrium Version</span>
+              <span class="about-version" id="aboutVersionVal">v0.5.0-rc.0</span>
+            </div>
+            <div class="about-row">
+              <span class="k">Repository</span>
+              <a class="about-link" id="aboutRepoLink" href="https://github.com/1Jamie/Atrium">github.com/1Jamie/Atrium</a>
+            </div>
+          </div>
+        </section>
       </div>
     </aside>
   </div>
@@ -441,7 +844,71 @@
     const backdropEl = document.getElementById('backdrop');
     const closeBtn = document.getElementById('closeBtn');
     const pluginListEl = document.getElementById('pluginList');
+    const firstPartyListEl = document.getElementById('firstPartyList');
+    const pluginUrlInput = document.getElementById('pluginUrlInput');
+    const pluginUrlInstallBtn = document.getElementById('pluginUrlInstallBtn');
+    const checkUpdatesBtn = document.getElementById('checkUpdatesBtn');
+    const pluginStatusBar = document.getElementById('pluginStatusBar');
+    const consentCardEl = document.getElementById('consentCard');
+    const consentTitleEl = document.getElementById('consentTitle');
+    const consentPolicyEl = document.getElementById('consentPolicy');
+    const airgapBannerEl = document.getElementById('airgapBanner');
+    const consentPermsListEl = document.getElementById('consentPermsList');
+    const airgapAckLabelEl = document.getElementById('airgapAckLabel');
+    const airgapAckCheckbox = document.getElementById('airgapAckCheckbox');
+    const consentCancelBtn = document.getElementById('consentCancelBtn');
+    const consentApproveBtn = document.getElementById('consentApproveBtn');
+    const launchConsentModal = document.getElementById('launchConsentModal');
+    const launchModalList = document.getElementById('launchModalList');
+    const launchDismissBtn = document.getElementById('launchDismissBtn');
+    const launchReviewBtn = document.getElementById('launchReviewBtn');
+    const themeGridEl = document.getElementById('themeGrid');
     const hotkeyListEl = document.getElementById('hotkeyList');
+
+    const THEMES = [
+      { id: 'theme2', name: 'Adwaita Slate', colors: ['#18181c', '#ffb703', '#e63946'] },
+      { id: 'theme3', name: 'GNOME Adwaita', colors: ['#242424', '#3584e4'] },
+      { id: 'theme4', name: 'Blur my Shell', colors: ['#101014', '#78aeed', '#3584e4'] },
+      { id: 'theme5', name: 'Catppuccin Mocha', colors: ['#1e1e2e', '#cba6f7', '#a6e3a1', '#f38ba8'] },
+      { id: 'theme1', name: 'Botanical Glass', colors: ['#080a0c', '#2dd4bf', '#60a5fa'] },
+    ];
+
+    function swatchGradient(colors) {
+      const surface = colors[0] || '#18181c';
+      const accents = colors.slice(1);
+      if (!accents.length) return surface;
+      const stops = [`${surface} 0deg 180deg`];
+      const step = 180 / accents.length;
+      for (let i = 0; i < accents.length; i++) {
+        const a0 = (180 + i * step).toFixed(1);
+        const a1 = (180 + (i + 1) * step).toFixed(1);
+        stops.push(`${accents[i]} ${a0}deg ${a1}deg`);
+      }
+      return `conic-gradient(${stops.join(', ')})`;
+    }
+
+    function buildThemeGrid() {
+      themeGridEl.textContent = '';
+      for (const t of THEMES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'theme-opt';
+        btn.dataset.theme = t.id;
+        btn.setAttribute('aria-pressed', 'false');
+        const dot = document.createElement('span');
+        dot.className = 'theme-swatch';
+        dot.setAttribute('aria-hidden', 'true');
+        dot.style.background = swatchGradient(t.colors);
+        const label = document.createElement('span');
+        label.textContent = t.name;
+        btn.append(dot, label);
+        btn.addEventListener('click', () => {
+          sendIpc('atrium-settings-update', { theme: t.id });
+        });
+        themeGridEl.appendChild(btn);
+      }
+    }
+    buildThemeGrid();
     const resetOpenBtn = document.getElementById('resetOpenBtn');
     const resetWarningEl = document.getElementById('resetWarning');
     const resetCancelBtn = document.getElementById('resetCancelBtn');
@@ -458,7 +925,7 @@
     let state = {
       open: false,
       settings: {
-        theme: 'theme1',
+        theme: 'theme4',
         touchNative: true,
         touchDebounceMs: 200,
         touchRotation: 'auto',
@@ -469,7 +936,10 @@
       keybinds: {},
       defaultKeybinds: {},
       plugins: [],
+      availableFirstParty: [],
+      launchPrompt: null,
     };
+    let pendingConsent = null;
     let capturingId = null;
     let closeDoneTimer = null;
 
@@ -508,6 +978,10 @@
     function requestClose() {
       if (capturingId) setCapturing(null);
       resetWarningEl.hidden = true;
+      if (state.launchPrompt && Array.isArray(state.launchPrompt.plugins) && state.launchPrompt.plugins.length) {
+        sendIpc('atrium-launch-consent-action', { action: 'dismiss' });
+        return;
+      }
       sendIpc('atrium-settings-close', {});
     }
 
@@ -529,10 +1003,12 @@
 
     function renderSettings() {
       const s = state.settings || {};
-      const activeTheme = String(s.theme || 'theme1');
+      const activeTheme = String(s.theme || 'theme4');
       document.documentElement.setAttribute('data-theme', activeTheme);
-      for (const b of document.querySelectorAll('#themeSeg button')) {
-        b.classList.toggle('on', b.dataset.theme === activeTheme);
+      for (const b of themeGridEl.querySelectorAll('.theme-opt')) {
+        const isOn = b.dataset.theme === activeTheme;
+        b.classList.toggle('on', isOn);
+        b.setAttribute('aria-pressed', isOn ? 'true' : 'false');
       }
       syncToggle(document.getElementById('touchNativeToggle'), s.touchNative !== false);
       document.getElementById('touchDebounceRow').hidden = s.touchNative === false;
@@ -546,17 +1022,136 @@
       syncToggle(document.getElementById('evdevMouseToggle'), s.evdevMouse !== false);
       document.getElementById('sensVal').textContent = `${Number(s.mouseSensitivity ?? 1.0).toFixed(2)}×`;
 
-      for (const b of document.querySelectorAll('#themeSeg button')) {
-      b.addEventListener('click', () => {
-        sendIpc('atrium-settings-update', { theme: b.dataset.theme });
-      });
-    }
-    for (const b of document.querySelectorAll('#pacingSeg button')) {
+      for (const b of document.querySelectorAll('#pacingSeg button')) {
         b.classList.toggle('on', b.dataset.pacing === String(s.pacing || 'auto'));
+      }
+
+      const verEl = document.getElementById('aboutVersionVal');
+      if (verEl && state.version) {
+        verEl.textContent = `v${state.version}`;
+      }
+      const repoLink = document.getElementById('aboutRepoLink');
+      if (repoLink && state.repoUrl) {
+        repoLink.href = state.repoUrl;
+        repoLink.textContent = state.repoUrl.replace(/^https?:\/\//, '');
       }
     }
 
+    function renderFirstParty() {
+      firstPartyListEl.textContent = '';
+      const items = Array.isArray(state.availableFirstParty) ? state.availableFirstParty : [];
+      for (const fp of items) {
+        const card = document.createElement('div');
+        card.className = 'first-party-card';
+        const copy = document.createElement('div');
+        copy.className = 'first-party-copy';
+        const title = document.createElement('strong');
+        title.textContent = fp.name || fp.id;
+        const desc = document.createElement('span');
+        desc.textContent = fp.description || fp.repository;
+        copy.append(title, desc);
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'mini-btn accent';
+        addBtn.textContent = `Add ${fp.name || fp.id}`;
+        addBtn.addEventListener('click', () => {
+          sendIpc('atrium-plugin-install-request', { source: fp.repository });
+        });
+        card.append(copy, addBtn);
+        firstPartyListEl.appendChild(card);
+      }
+    }
+
+    function showConsentCard(data) {
+      pendingConsent = data || null;
+      if (!pendingConsent) {
+        consentCardEl.hidden = true;
+        return;
+      }
+      consentCardEl.hidden = false;
+      consentCardEl.classList.toggle('airgap', !!pendingConsent.airgapViolation);
+      const queueSuffix =
+        pendingConsent.queueTotal > 1
+          ? ` (${pendingConsent.queueIndex}/${pendingConsent.queueTotal})`
+          : '';
+      consentTitleEl.textContent = `${pendingConsent.isUpdate ? 'Review Update' : 'Review Permissions'}: ${pendingConsent.name} (${pendingConsent.version})${queueSuffix}`;
+
+      const dp = pendingConsent.dataPolicy || {};
+      const egressStr = Array.isArray(dp.egress) ? dp.egress.join(', ') : (dp.egress || 'none');
+      const sigStr = Array.isArray(dp.local_derived_signals)
+        ? dp.local_derived_signals.join(', ')
+        : (dp.local_derived_signals || 'none');
+      consentPolicyEl.textContent =
+        `egress: ${egressStr} · persistence: ${dp.persistence || 'none'} · signals: ${sigStr}`;
+
+      consentPermsListEl.textContent = '';
+      const perms = Array.isArray(pendingConsent.protectedPermissions)
+        ? pendingConsent.protectedPermissions
+        : [];
+      for (const perm of perms) {
+        const li = document.createElement('li');
+        const strong = document.createElement('strong');
+        strong.textContent = `${perm.label || perm.id} (${perm.id})`;
+        const span = document.createElement('span');
+        span.textContent = perm.description || '';
+        li.append(strong, span);
+        consentPermsListEl.appendChild(li);
+      }
+
+      if (pendingConsent.airgapViolation) {
+        airgapBannerEl.hidden = false;
+        airgapBannerEl.textContent =
+          (pendingConsent.warnings && pendingConsent.warnings[0]) ||
+          'CRITICAL AIR-GAP WARNING: Screen activity telemetry + network egress requested.';
+        airgapAckLabelEl.hidden = false;
+        airgapAckCheckbox.checked = false;
+        consentApproveBtn.disabled = true;
+      } else {
+        airgapBannerEl.hidden = true;
+        airgapAckLabelEl.hidden = true;
+        airgapAckCheckbox.checked = false;
+        consentApproveBtn.disabled = false;
+      }
+      consentApproveBtn.textContent = pendingConsent.pendingToken ? 'Allow & Install' : 'Allow & Enable';
+      try {
+        consentCardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (_) {}
+    }
+
+    function renderLaunchPrompt() {
+      const lp = state.launchPrompt;
+      const items = lp && Array.isArray(lp.plugins) ? lp.plugins : [];
+      if (!items.length) {
+        launchConsentModal.hidden = true;
+        launchModalList.textContent = '';
+        return;
+      }
+      launchModalList.textContent = '';
+      for (const p of items) {
+        const li = document.createElement('li');
+        const title = document.createElement('strong');
+        title.textContent = p.version ? `${p.name || p.id} · v${p.version}` : (p.name || p.id);
+        const perms = document.createElement('span');
+        const names = (p.protectedPermissions || []).map((x) => x.label || x.id).join(', ');
+        perms.textContent = p.airgapViolation
+          ? `CRITICAL AIR-GAP WARNING · Requests: ${names}`
+          : `Requests: ${names}`;
+        li.append(title, perms);
+        launchModalList.appendChild(li);
+      }
+      launchConsentModal.hidden = false;
+    }
+
+    function onPluginProgress(ev) {
+      if (!ev || !ev.message) return;
+      pluginStatusBar.hidden = false;
+      pluginStatusBar.classList.toggle('error', ev.phase === 'error');
+      pluginStatusBar.textContent = ev.message;
+    }
+
     function renderPlugins() {
+      renderFirstParty();
       pluginListEl.textContent = '';
       const rows = Array.isArray(state.plugins) ? state.plugins : [];
       for (const p of rows) {
@@ -566,20 +1161,95 @@
         const name = document.createElement('div');
         name.className = 'plugin-name';
         name.textContent = p.name || p.id;
+        if (p.status === 'pending-consent') {
+          const badge = document.createElement('span');
+          badge.className = 'plugin-badge pending';
+          badge.textContent = 'Consent Needed';
+          name.appendChild(badge);
+        } else if (p.status === 'error') {
+          const badge = document.createElement('span');
+          badge.className = 'plugin-badge error';
+          badge.textContent = 'Error';
+          name.appendChild(badge);
+        } else if (p.isolation === 'sandbox') {
+          const badge = document.createElement('span');
+          badge.className = 'plugin-badge isolated';
+          badge.textContent =
+            p.dataPolicy && p.dataPolicy.egress === 'none'
+              ? 'Sandboxed · Air-Gapped'
+              : 'Sandboxed';
+          name.appendChild(badge);
+        } else if (p.isolation === 'worker') {
+          const badge = document.createElement('span');
+          badge.className = 'plugin-badge isolated';
+          badge.textContent = 'Worker (No OS Sandbox)';
+          name.appendChild(badge);
+        }
+
         const meta = document.createElement('div');
         meta.className = 'plugin-meta';
         meta.textContent = p.version ? `${p.id} · ${p.version}` : p.id;
         info.append(name, meta);
 
+        if (p.error) {
+          const errLine = document.createElement('div');
+          errLine.className = 'plugin-perms';
+          errLine.textContent = p.error;
+          info.appendChild(errLine);
+        } else if (Array.isArray(p.protectedPermissions) && p.protectedPermissions.length > 0) {
+          const permLine = document.createElement('div');
+          permLine.className = 'plugin-perms';
+          permLine.textContent = 'Protected: ' + p.protectedPermissions.map((x) => x.id).join(', ');
+          info.appendChild(permLine);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'plugin-actions';
+
+        if (p.status === 'pending-consent') {
+          const revBtn = document.createElement('button');
+          revBtn.type = 'button';
+          revBtn.className = 'mini-btn accent';
+          revBtn.textContent = 'Review';
+          revBtn.addEventListener('click', () => {
+            sendIpc('atrium-plugin-review', { id: p.id });
+          });
+          actions.appendChild(revBtn);
+        }
+
+        if (p.updateAvailable && p.updateAvailable.version) {
+          const updBtn = document.createElement('button');
+          updBtn.type = 'button';
+          updBtn.className = 'mini-btn accent';
+          updBtn.textContent = `Update ${p.updateAvailable.version}`;
+          updBtn.addEventListener('click', () => {
+            sendIpc('atrium-plugin-update', { id: p.id });
+          });
+          actions.appendChild(updBtn);
+        }
+
+        if (p.userInstalled) {
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'mini-btn danger';
+          rmBtn.textContent = 'Remove';
+          rmBtn.addEventListener('click', () => {
+            sendIpc('atrium-plugin-remove', { id: p.id });
+          });
+          actions.appendChild(rmBtn);
+        }
+
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'pill-btn' + (p.enabled ? ' on' : '');
+        btn.className = 'pill-btn' + (p.enabled && p.status !== 'pending-consent' ? ' on' : '');
         btn.textContent = p.enabled ? 'On' : 'Off';
         btn.setAttribute('aria-pressed', p.enabled ? 'true' : 'false');
         btn.addEventListener('click', () => {
           sendIpc('atrium-plugin-enabled', { id: p.id, enabled: !p.enabled });
         });
-        li.append(info, btn);
+        actions.appendChild(btn);
+
+        li.append(info, actions);
         pluginListEl.appendChild(li);
       }
     }
@@ -646,6 +1316,7 @@
       renderSettings();
       renderPlugins();
       renderHotkeys();
+      renderLaunchPrompt();
     }
 
     backdropEl.addEventListener('click', requestClose);
@@ -678,11 +1349,6 @@
       const next = Math.min(5.0, Number((Number(state.settings.mouseSensitivity ?? 1.0) + 0.1).toFixed(2)));
       sendIpc('atrium-settings-update', { mouseSensitivity: next });
     });
-    for (const b of document.querySelectorAll('#themeSeg button')) {
-      b.addEventListener('click', () => {
-        sendIpc('atrium-settings-update', { theme: b.dataset.theme });
-      });
-    }
     for (const b of document.querySelectorAll('#pacingSeg button')) {
       b.addEventListener('click', () => {
         sendIpc('atrium-settings-update', { pacing: b.dataset.pacing });
@@ -698,6 +1364,57 @@
     resetConfirmBtn.addEventListener('click', () => {
       resetWarningEl.hidden = true;
       sendIpc('atrium-settings-reset', {});
+    });
+    document.getElementById('aboutRepoLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      const href = e.currentTarget.getAttribute('href') || 'https://github.com/1Jamie/Atrium';
+      sendIpc('atrium-open-external', { url: href });
+    });
+
+    pluginUrlInstallBtn.addEventListener('click', () => {
+      const src = pluginUrlInput.value.trim();
+      if (!src) return;
+      sendIpc('atrium-plugin-install-request', { source: src });
+    });
+    pluginUrlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const src = pluginUrlInput.value.trim();
+        if (src) sendIpc('atrium-plugin-install-request', { source: src });
+      }
+    });
+    checkUpdatesBtn.addEventListener('click', () => {
+      sendIpc('atrium-plugin-check-updates', { force: true });
+    });
+    airgapAckCheckbox.addEventListener('change', () => {
+      if (pendingConsent && pendingConsent.airgapViolation) {
+        consentApproveBtn.disabled = !airgapAckCheckbox.checked;
+      }
+    });
+    consentCancelBtn.addEventListener('click', () => {
+      if (!pendingConsent) return;
+      sendIpc('atrium-plugin-consent-response', {
+        pendingToken: pendingConsent.pendingToken,
+        pluginId: pendingConsent.pluginId,
+        approved: false,
+      });
+      showConsentCard(null);
+    });
+    consentApproveBtn.addEventListener('click', () => {
+      if (!pendingConsent) return;
+      if (pendingConsent.airgapViolation && !airgapAckCheckbox.checked) return;
+      sendIpc('atrium-plugin-consent-response', {
+        pendingToken: pendingConsent.pendingToken,
+        pluginId: pendingConsent.pluginId,
+        approved: true,
+        airgapAcknowledged: !!airgapAckCheckbox.checked,
+      });
+      showConsentCard(null);
+    });
+    launchDismissBtn.addEventListener('click', () => {
+      sendIpc('atrium-launch-consent-action', { action: 'dismiss' });
+    });
+    launchReviewBtn.addEventListener('click', () => {
+      sendIpc('atrium-launch-consent-action', { action: 'review' });
     });
 
     window.addEventListener(
@@ -731,6 +1448,8 @@
     );
 
     window.addEventListener('atrium-settings-state', (e) => onState(e.detail));
+    window.addEventListener('atrium-plugin-progress', (e) => onPluginProgress(e.detail));
+    window.addEventListener('atrium-plugin-consent-required', (e) => showConsentCard(e.detail));
     const eventSource = window.lotus?.on
       ? window.lotus
       : window.lotus?.ipc?.on
@@ -738,6 +1457,8 @@
         : null;
     if (eventSource) {
       eventSource.on('atrium-settings-state', onState);
+      eventSource.on('atrium-plugin-progress', onPluginProgress);
+      eventSource.on('atrium-plugin-consent-required', showConsentCard);
     }
     try {
       const ipc = lotusIpc();

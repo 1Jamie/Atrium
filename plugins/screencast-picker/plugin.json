@@ -1,6 +1,15 @@
 {
   "id": "screencast-picker",
   "name": "Screen Share Picker",
-  "version": "0.1.0",
-  "host": "host.js"
+  "version": "0.1.1",
+  "host": "host.js",
+  "permissions": [
+    "ui:overlay",
+    "shell:control"
+  ],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "none",
+    "local_derived_signals": "none"
+  }
 }
