@@ -102,7 +102,7 @@ Isolated plugins use `ctx.shellControl` (`setMode`, `toggleOsk`, `applyOsk`, `di
 
 ## Where plugins live
 
-Bundled plugins ship inside `~/.local/share/atrium/plugins`. Those are perf, scaling, crosshair, and notifications.
+Bundled plugins ship inside `~/.local/share/atrium/plugins`: `perf-hud`, `scaling-sharpening`, `static-crosshair`, `notifications`, `screencast-picker`, and `atrium-buddy`.
 
 Anything you install goes to `~/.config/lotus-atrium/plugins/<id>` and gets a `.atrium-user-plugin` file. That file is the only reason a user copy wins over a bundled plugin with the same id. A leftover copy in config without that marker is ignored.
 

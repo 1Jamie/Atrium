@@ -392,4 +392,185 @@ describe('PluginContext runtime capability arbitrator', () => {
       await unloadPlugins(shell);
     }
   });
+
+  it('enforces protected permissions input:game-touch, webview:persistent-session, and surface:background-alive', () => {
+    // webview:persistent-session requires persistence="filesystem" and non-"none" egress
+    const badPersist = validateManifest({
+      id: 'yt-bad-1',
+      version: '0.1.0',
+      permissions: ['ui:dock', 'webview:persistent-session'],
+      data_policy: {
+        egress: ['m.youtube.com'],
+        persistence: 'profile',
+        local_derived_signals: 'none',
+      },
+    });
+    assert.equal(badPersist.ok, false);
+    assert.ok(badPersist.errors.some((e) => e.includes('persistence to be "filesystem"')));
+
+    const badEgress = validateManifest({
+      id: 'yt-bad-2',
+      version: '0.1.0',
+      permissions: ['ui:dock', 'webview:persistent-session'],
+      data_policy: {
+        egress: 'none',
+        persistence: 'filesystem',
+        local_derived_signals: 'none',
+      },
+    });
+    assert.equal(badEgress.ok, false);
+    assert.ok(badEgress.errors.some((e) => e.includes('egress allowlist')));
+
+    const good = validateManifest({
+      id: 'a-youtube',
+      version: '0.1.0',
+      permissions: [
+        'ui:dock',
+        'webview:persistent-session',
+        'surface:background-alive',
+        'input:game-touch',
+      ],
+      data_policy: {
+        egress: ['m.youtube.com'],
+        persistence: 'filesystem',
+        local_derived_signals: 'none',
+      },
+    });
+    assert.equal(good.ok, true);
+    const grant = resolveGrantedPermissions(good.normalized, null, { isBundled: false });
+    assert.equal(grant.allowed, false);
+    assert.deepEqual(grant.missingProtected.sort(), [
+      'input:game-touch',
+      'surface:background-alive',
+      'webview:persistent-session',
+    ]);
+  });
+
+  it('Arbitrator enforces egress allowlist, path jailing, and boolean-only cookie queries', async () => {
+    const shell = Object.assign(new EventEmitter(), {
+      mode: 'overlay',
+      _telemetrySubs: [],
+      _gameActivitySubs: [],
+      _syncGameActivityProbe() {},
+    });
+    const win = {
+      _logicalWidth: 1280,
+      _logicalHeight: 720,
+      hasCookies: () => ({ SID: true, SAPISID: false }),
+    };
+    const ctx = createPluginContext({
+      pluginId: 'a-youtube',
+      pluginDir: _xdgTmp,
+      manifest: {
+        id: 'a-youtube',
+        version: '0.1.0',
+        permissions: ['ui:dock', 'process:external-app', 'webview:persistent-session', 'surface:background-alive'],
+        data_policy: {
+          egress: ['m.youtube.com'],
+          persistence: 'filesystem',
+          local_derived_signals: 'none',
+        },
+      },
+      win,
+      shell,
+      profile: { plugins: {}, panes: {} },
+      Anchor: { None: 0 },
+    });
+
+    assert.deepEqual(ctx.webview.hasCookies('https://m.youtube.com/', ['SID', 'SAPISID']), {
+      SID: true,
+      SAPISID: false,
+    });
+    assert.throws(
+      () => ctx.webview.hasCookies('https://evil.example.com/', ['SID']),
+      PermissionDeniedError
+    );
+    assert.throws(
+      () =>
+        ctx.externalApps.buildBrowserLaunch({
+          browser: { id: 'chromium', family: 'chromium', installType: 'native', command: '/usr/bin/chromium' },
+          url: 'https://m.youtube.com/',
+          profileSubdir: '../../etc',
+        }),
+      /escapes plugin data directory/
+    );
+  });
+
+  it('persistent surface accepts mouse in Overlay Mode and is wl_touch-exclusive in Game Mode', async () => {
+    const shell = Object.assign(new EventEmitter(), {
+      mode: 'overlay',
+      _telemetrySubs: [],
+      _gameActivitySubs: [],
+      _syncGameActivityProbe() {},
+    });
+    const panes = [];
+    const win = {
+      _logicalWidth: 1280,
+      _logicalHeight: 720,
+      createPane(id, opts) {
+        const p = {
+          id,
+          visible: !!opts.visible,
+          passthrough: !!opts.pointerPassthrough,
+          keepAlive: false,
+          gameModeTouch: false,
+          setVisible(v) { this.visible = v; },
+          setPassthrough(v) { this.passthrough = !!v; },
+          setKeepAliveWhenHidden(v) { this.keepAlive = !!v; },
+          setGameModeTouch(v) { this.gameModeTouch = !!v; },
+          setRect() {},
+          executeScript() {},
+          remove() {},
+        };
+        panes.push(p);
+        return p;
+      },
+    };
+    const ctx = createPluginContext({
+      pluginId: 'a-youtube',
+      pluginDir: _xdgTmp,
+      manifest: {
+        id: 'a-youtube',
+        version: '0.1.0',
+        permissions: [
+          'ui:dock',
+          'webview:persistent-session',
+          'surface:background-alive',
+          'input:game-touch',
+        ],
+        data_policy: {
+          egress: ['m.youtube.com'],
+          persistence: 'filesystem',
+          local_derived_signals: 'none',
+        },
+      },
+      win,
+      shell,
+      profile: { plugins: {}, panes: {} },
+      Anchor: { None: 0 },
+    });
+
+    await ctx.createSurfacePane('youtube', {
+      url: 'https://m.youtube.com/',
+      visibility: 'persistent',
+      keepAliveWhenHidden: true,
+      gameModeTouch: true,
+      gameModeVisible: true,
+    });
+    const rawPane = panes[0];
+    // Overlay mode: pointerPassthrough=false -> accepts full mouse + keyboard + touch
+    assert.equal(rawPane.passthrough, false);
+
+    // Game mode: pointerPassthrough=true (no mouse capture), gameModeTouch=true (touch-exclusive via wl_touch)
+    shell.mode = 'game';
+    ctx._applyShellMode('game');
+    assert.equal(rawPane.passthrough, true);
+    assert.equal(rawPane.gameModeTouch, true);
+    assert.equal(rawPane.visible, true);
+
+    // Returning to Overlay mode re-enables mouse input
+    shell.mode = 'overlay';
+    ctx._applyShellMode('overlay');
+    assert.equal(rawPane.passthrough, false);
+  });
 });

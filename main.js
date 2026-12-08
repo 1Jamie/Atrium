@@ -11,7 +11,13 @@
  * Plugins: ~/.config/lotus-atrium/plugins (+ in-repo defaults)
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+
+if (!process.env.LOTUS_SERVO_PROFILE_DIR) {
+  const dataBase = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+  process.env.LOTUS_SERVO_PROFILE_DIR = path.join(dataBase, 'atrium', 'servo-profile');
+}
 
 // Handle CLI plugin installation before Lotus GUI warmup (works inside SEA atrium-host too).
 if (process.argv[2] === '--install-plugin') {

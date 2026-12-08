@@ -71,6 +71,7 @@ export interface ContributionHandle extends Disposable {
   id: string;
   update(partial: {
     label?: string;
+    headerLabel?: string | null;
     icon?: string | null;
     sortKey?: number;
     headerActions?: ContributionHeaderAction[];
@@ -96,6 +97,7 @@ export interface AtriumContext {
   registerContribution(spec: {
     id: string;
     label?: string;
+    headerLabel?: string;
     title?: string;
     icon?: string;
     sortKey?: number;
@@ -195,6 +197,63 @@ export interface AtriumContext {
    * Not a controller bus — pad actions are not emitted here.
    */
   subscribe(event: string, handler: (payload: unknown) => void): Disposable;
+
+  getDataDir(): string;
+
+  webview: {
+    hasCookies(url: string, names: string[]): Promise<Record<string, boolean>> | Record<string, boolean>;
+  };
+
+  externalApps: {
+    detectBrowsers(): Promise<unknown[]> | unknown[];
+    buildBrowserLaunch(opts: {
+      browserId?: string;
+      browser?: Record<string, unknown>;
+      url: string;
+      profileSubdir?: string;
+      appId?: string;
+      audioTag?: { mediaRole?: string; applicationId?: string };
+    }): Promise<Record<string, unknown>> | Record<string, unknown>;
+  };
+
+  audio: {
+    isStreamPlaying(applicationId: string): Promise<{ playing: boolean; source: string }>;
+  };
+
+  registerPersistentSurface(spec: {
+    id: string;
+    label?: string;
+    headerLabel?: string;
+    title?: string;
+    icon?: string;
+    sortKey?: number;
+    kind: 'servo-webview' | 'external';
+    url?: string;
+    command?: string;
+    args?: string[];
+    env?: Record<string, string>;
+    matchAppId?: string;
+    audioTag?: { mediaRole?: string; applicationId?: string };
+    overlaySlot?: 'modal_well' | 'game_docked_sidebar' | 'game_docked_mini';
+    visibleInGameMode?: boolean;
+    keepAliveWhenHidden?: boolean;
+    gameModeTouch?: boolean;
+    lazy?: boolean;
+    settingsEntry?: string;
+    headerActions?: ContributionHeaderAction[];
+    onFocusChange?: (focused: boolean) => void;
+  }): Promise<
+    ContributionHandle & {
+      paneId: string;
+      setSettingsOpen(open: boolean): Promise<void>;
+      setGameModeState(state: {
+        visible?: boolean;
+        keepAlive?: boolean;
+        slot?: string;
+      }): Promise<void> | void;
+      sendActivityHeartbeat(x?: number, y?: number): Promise<void> | void;
+    }
+  >;
 
   disposeAll(): void;
 }

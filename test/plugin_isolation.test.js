@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('events');
 
 const { activatePlugin, deactivatePlugin, resolveIsolationMode } = require('../lib/plugin_manager');
-const { detectBwrapSupport } = require('../lib/plugin_isolated_host');
+const { detectBwrapSupport, resolveRunnerPath } = require('../lib/plugin_isolated_host');
 
 let _xdgTmp = null;
 let _prevXdg = null;
@@ -447,6 +447,164 @@ module.exports = {
       if (prevSecret === undefined) delete process.env.ATRIUM_SECRET_TEST_TOKEN;
       else process.env.ATRIUM_SECRET_TEST_TOKEN = prevSecret;
       try { fs.unlinkSync(homeSecret); } catch (_) {}
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('exposes generic webview, externalApps, audio, and persistentSurface primitives over isolated RPC with permission enforcement', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'atrium-rpc-prim-'));
+    try {
+      const pluginDir = path.join(tmp, 'prim-widget');
+      const manifest = {
+        id: 'prim-widget',
+        name: 'Prim Widget',
+        version: '0.1.0',
+        host: 'host.js',
+        permissions: [
+          'ui:dock',
+          'storage',
+          'process:external-app',
+          'webview:persistent-session',
+          'surface:background-alive',
+          'input:game-touch',
+        ],
+        data_policy: {
+          egress: ['m.youtube.com'],
+          persistence: 'filesystem',
+          local_derived_signals: 'none',
+        },
+      };
+      const rec = makePluginRec(pluginDir, manifest);
+      fs.writeFileSync(
+        path.join(pluginDir, 'host.js'),
+        `'use strict';
+module.exports = {
+  async activate(ctx) {
+    const dataDir = ctx.getDataDir();
+    if (!dataDir.includes('prim-widget')) throw new Error('bad dataDir: ' + dataDir);
+    const cookies = await ctx.webview.hasCookies('https://m.youtube.com/', ['SID', 'SAPISID']);
+    if (cookies.SID !== true || cookies.SAPISID !== false) {
+      throw new Error('unexpected cookies: ' + JSON.stringify(cookies));
+    }
+    let egressBlocked = false;
+    try {
+      await ctx.webview.hasCookies('https://evil.example.org/', ['SID']);
+    } catch (e) {
+      egressBlocked = e.name === 'PermissionDeniedError';
+    }
+    if (!egressBlocked) throw new Error('expected egress allowlist rejection');
+
+    const handle = await ctx.registerPersistentSurface({
+      id: 'web',
+      label: 'Web',
+      headerLabel: 'Web (Servo Experimental)',
+      kind: 'servo-webview',
+      url: 'https://m.youtube.com/',
+      settingsEntry: 'ui/settings.html',
+      headerActions: [
+        {
+          id: 'settings',
+          label: 'Settings',
+          icon: '⚙',
+          active: false,
+          onClick() {
+            ctx.storage.set('headerClicked', true);
+            handle.setSettingsOpen(true).catch(() => {});
+          },
+        },
+      ],
+      overlaySlot: 'game_docked_sidebar',
+      visibleInGameMode: true,
+      keepAliveWhenHidden: true,
+      gameModeTouch: true,
+    });
+    await handle.setGameModeState({ visible: false, keepAlive: true });
+    await handle.sendActivityHeartbeat(12, 12);
+    ctx.storage.set('primOk', true);
+  },
+};
+`
+      );
+      fs.mkdirSync(path.join(pluginDir, 'ui'), { recursive: true });
+      fs.writeFileSync(path.join(pluginDir, 'ui', 'settings.html'), '<html></html>');
+
+      const { shell, win } = makeMockShell();
+      win.hasCookies = () => ({ SID: true, SAPISID: false });
+      win.createPane = (id) => ({
+        id,
+        visible: false,
+        setVisible(v) { this.visible = v; },
+        setPassthrough() {},
+        setKeepAliveWhenHidden() {},
+        setGameModeTouch() {},
+        setRect() {},
+        sendActivityHeartbeat() {},
+        executeScript() {},
+        remove() {},
+      });
+      const profile = {
+        plugins: {
+          'prim-widget': {
+            enabled: true,
+            grantedPermissions: manifest.permissions,
+            egressPolicy: manifest.data_policy.egress,
+            storage: {},
+          },
+        },
+        panes: {},
+      };
+      const entry = await activatePlugin(rec, {
+        win,
+        shell,
+        profile,
+        Anchor: { None: 0 },
+        isolationMode: 'worker',
+      });
+      assert.ok(entry);
+      assert.equal(profile.plugins['prim-widget'].storage.primOk, true);
+      const slot = shell._dockSlots.get('prim-widget:web');
+      assert.ok(slot);
+      assert.equal(slot.label, 'Web');
+      assert.equal(slot.headerLabel, 'Web (Servo Experimental)');
+      assert.equal(slot.headerActions.length, 1);
+      assert.equal(slot.headerActions[0].id, 'settings');
+      slot.headerActions[0].onClick();
+      await new Promise((r) => setTimeout(r, 80));
+      assert.equal(profile.plugins['prim-widget'].storage.headerClicked, true);
+      assert.ok(entry.ctx.getPane('web:settings'));
+      assert.equal(entry.ctx.getPane('web:settings').visible, true);
+
+      await deactivatePlugin(shell, 'prim-widget');
+      assert.equal(shell._plugins.has('prim-widget'), false);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('resolveRunnerPath locates lib/plugin_isolated_runner.js under an installed SEA prefix', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'atrium-sea-runner-'));
+    try {
+      const libDir = path.join(tmp, 'lib');
+      fs.mkdirSync(libDir, { recursive: true });
+      const runnerFile = path.join(libDir, 'plugin_isolated_runner.js');
+      fs.writeFileSync(runnerFile, '// runner\n');
+
+      // SEA bundle __dirname is the prefix root, not prefix/lib
+      assert.equal(
+        resolveRunnerPath({ baseDir: tmp, execPath: path.join(tmp, 'atrium-host'), env: {} }),
+        runnerFile
+      );
+
+      // Even if baseDir differs, ATRIUM_ROOT / execPath dirname resolves prefix/lib/plugin_isolated_runner.js
+      assert.equal(
+        resolveRunnerPath({
+          baseDir: path.join(tmp, 'other'),
+          execPath: path.join(tmp, 'atrium-host'),
+          env: {},
+        }),
+        runnerFile
+      );
+    } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });

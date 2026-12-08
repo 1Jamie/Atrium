@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {
   unitPx,
   computeLayout,
+  safeDockedRect,
   MARGIN_U,
   HEADER_H_U,
   FOOTER_H_U,
@@ -69,5 +70,23 @@ describe('layout units', () => {
     );
     // Without a preview, content fills the full body.
     assert.deepEqual(a.regions.content, a.regions.contentFull);
+  });
+
+  it('safeDockedRect produces gesture-safe 16:9 PiP boxes instead of tall sidebars', () => {
+    for (const [w, h] of [
+      [1280, 720],
+      [1920, 1080],
+    ]) {
+      for (const slot of ['game_docked_mini', 'game_docked_sidebar']) {
+        const rect = safeDockedRect({ _logicalWidth: w, _logicalHeight: h }, slot);
+        assert.ok(rect.width > rect.height, `${w}x${h} ${slot} must be landscape`);
+        assert.ok(rect.height <= h * 0.4, `${w}x${h} ${slot} height ${rect.height} <= 40%`);
+        assert.ok(rect.x >= 48 && rect.y >= 48, 'top/left >= 48px clearance');
+        assert.ok(w - (rect.x + rect.width) >= 48, 'right edge >= 48px clearance');
+        assert.ok(h - (rect.y + rect.height) >= 48, 'bottom edge >= 48px clearance');
+        const ratio = rect.width / rect.height;
+        assert.ok(Math.abs(ratio - 16 / 9) < 0.05, `expected ~16:9 aspect, got ${ratio}`);
+      }
+    }
   });
 });
