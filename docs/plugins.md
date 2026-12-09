@@ -45,10 +45,15 @@ Every plugin must declare both `permissions` and a complete `data_policy` block 
 **Standard permissions**: `ui:dock`, `ui:overlay`, `ui:action`, `ui:notifications`, `telemetry:frame-stats`, `storage`.
 
 **Protected permissions** (require explicit user consent on install/first enable and on permission escalation during updates):
-- `telemetry:game-activity` — downscaled 18×36 game screen activity/brightness telemetry. Combining this with non-`"none"` `egress` triggers a **Critical Air-Gap Warning** requiring explicit secondary acknowledgment.
-- `process:external-app` — spawning external processes or daemons (`createExternalPane` / external dock contributions).
-- `secrets:keyring` — Atrium secret files and `libsecret` keyring lookups.
-- `shell:control` — controlling overlay mode, OSK, upscaling, pacing, or ScreenCast.
+- `telemetry:game-activity`: downscaled 18×36 game screen activity/brightness telemetry. Combining this with non-`"none"` `egress` triggers a **Critical Air-Gap Warning** requiring explicit secondary acknowledgment.
+- `process:external-app`: spawning external processes or daemons (`createExternalPane` / external dock contributions).
+- `secrets:keyring`: Atrium secret files and `libsecret` keyring lookups.
+- `shell:control`: controlling overlay mode, OSK, upscaling, pacing, or ScreenCast.
+- `input:game-touch`: receiving passive touchscreen taps on a visible surface in Game Mode via an isolated virtual seat.
+- `webview:persistent-session`: loading web origins in a persistent cookie/storage profile (requires `persistence: "filesystem"` and non-`"none"` `egress`).
+- `surface:background-alive`: keeping a surface active for background media while hidden.
+
+**Permission signatures & affected-only reconciliation:** On approval or install, Atrium stores `approvedSignature` (covering the plugin's protected permissions, egress, derived signals, and the Atrium `PERMISSIONS` registry snapshot). If Atrium later adds new capabilities that an existing plugin does not request or touch, those unused capabilities are automatically recorded in `deniedPermissions` and `approvedSignature` advances silently without re-prompting. Re-consent is only triggered when a plugin requests new protected permissions, expands `egress`, introduces a new air-gap risk, or uses a permission whose tier escalated.
 
 Scaffold a new plugin with explicit defaults and a `_reference_capabilities` catalog via:
 

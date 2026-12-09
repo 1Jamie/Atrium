@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+    background: #000 !important; font-family: var(--atrium-font-sans); color: var(--atrium-text);
+  }
+  #stage {
+    position: fixed; inset: 0; cursor: crosshair;
+  }
+  #preview {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none;
+  }
+  #dim {
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); pointer-events: none;
+  }
+  #cutout {
+    position: absolute; display: none; border: 2px solid var(--atrium-accent);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+    background-repeat: no-repeat; pointer-events: none;
+  }
+  #readout {
+    position: absolute; bottom: -28px; left: 0; padding: 3px 8px; border-radius: var(--atrium-radius-sm);
+    background: var(--atrium-bg-elevated); border: 1px solid var(--atrium-border-subtle);
+    font-family: var(--atrium-font-mono); font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .handle {
+    position: absolute; width: 11px; height: 11px; background: var(--atrium-text);
+    border: 2px solid var(--atrium-accent); border-radius: 3px; pointer-events: auto;
+  }
+  .handle[data-h="nw"] { top: -6px; left: -6px; cursor: nwse-resize; }
+  .handle[data-h="ne"] { top: -6px; right: -6px; cursor: nesw-resize; }
+  .handle[data-h="sw"] { bottom: -6px; left: -6px; cursor: nesw-resize; }
+  .handle[data-h="se"] { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+  #pill {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: var(--atrium-bg-elevated); border: 1px solid var(--atrium-border-subtle);
+    border-radius: var(--atrium-radius-pill); box-shadow: var(--atrium-highlight-top); z-index: 10;
+  }
+  .sep { width: 1px; height: 18px; background: var(--atrium-border-subtle); margin: 0 2px; }
+  button {
+    border: 1px solid transparent; border-radius: var(--atrium-radius-pill); padding: 6px 12px;
+    font: inherit; font-size: 12px; font-weight: 600;
+    background: var(--atrium-bg-card); color: var(--atrium-text-muted); cursor: pointer;
+  }
+  button:hover { border-color: var(--atrium-border-subtle); color: var(--atrium-text); }
+  button.active { background: var(--atrium-accent-soft); border-color: var(--atrium-accent-border); color: var(--atrium-text); }
+  button.primary { background: var(--atrium-accent); color: #061311; font-weight: 700; }
+  button.danger { background: rgba(251, 113, 133, 0.16); border-color: rgba(251, 113, 133, 0.35); color: var(--atrium-danger); }
+  button:disabled { opacity: 0.35; cursor: default; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <img id="preview" alt="" />
+    <div id="dim"></div>
+    <div id="cutout">
+      <div class="handle" data-h="nw"></div>
+      <div class="handle" data-h="ne"></div>
+      <div class="handle" data-h="sw"></div>
+      <div class="handle" data-h="se"></div>
+      <div id="readout">0 × 0</div>
+    </div>
+  </div>
+  <div id="pill">
+    <button id="btn-game" data-layer="game">Game</button>
+    <button id="btn-hud" data-layer="game-hud">Game + HUD</button>
+    <button id="btn-full" data-layer="full">Full Overlay</button>
+    <div class="sep"></div>
+    <button id="btn-fullscreen">Fullscreen</button>
+    <button id="btn-save-copy" class="primary">Save + Copy</button>
+    <button id="btn-copy-only">Copy Only</button>
+    <button id="btn-cancel" class="danger">Cancel (Esc)</button>
+  </div>
+<script>
+  const preview = document.getElementById('preview');
+  const dim = document.getElementById('dim');
+  const cutout = document.getElementById('cutout');
+  const readout = document.getElementById('readout');
+  const stage = document.getElementById('stage');
+
+  let state = { width: 1280, height: 720, activeLayer: 'full', availableLayers: [], previews: {} };
+  let sel = null; // { x, y, w, h } in CSS px
+  let drag = null;
+
+  function sendPlugin(ch, data) {
+    if (window.AtriumPlugin) {
+      window.AtriumPlugin.send(ch, data);
+    }
+  }
+
+  function setLayer(layer) {
+    state.activeLayer = layer;
+    for (const btn of document.querySelectorAll('[data-layer]')) {
+      btn.classList.toggle('active', btn.dataset.layer === layer);
+    }
+    if (state.previews[layer]) {
+      preview.src = state.previews[layer];
+      syncCutout();
+    } else {
+      sendPlugin('snip:request-layer', { layer });
+    }
+  }
+
+  function syncCutout() {
+    if (!sel || sel.w < 2 || sel.h < 2) {
+      cutout.style.display = 'none';
+      dim.style.display = 'block';
+      return;
+    }
+    dim.style.display = 'none';
+    cutout.style.display = 'block';
+    cutout.style.left = sel.x + 'px';
+    cutout.style.top = sel.y + 'px';
+    cutout.style.width = sel.w + 'px';
+    cutout.style.height = sel.h + 'px';
+
+    const sx = state.width / Math.max(1, window.innerWidth);
+    const sy = state.height / Math.max(1, window.innerHeight);
+    readout.textContent = `${Math.round(sel.w * sx)} × ${Math.round(sel.h * sy)}`;
+  }
+
+  function toImageRect() {
+    const sx = state.width / Math.max(1, window.innerWidth);
+    const sy = state.height / Math.max(1, window.innerHeight);
+    if (!sel || sel.w < 2 || sel.h < 2) {
+      return { x: 0, y: 0, width: state.width, height: state.height };
+    }
+    return {
+      x: Math.round(sel.x * sx),
+      y: Math.round(sel.y * sy),
+      width: Math.max(1, Math.round(sel.w * sx)),
+      height: Math.max(1, Math.round(sel.h * sy)),
+    };
+  }
+
+  function confirm(save) {
+    sendPlugin('snip:confirm', {
+      layer: state.activeLayer,
+      rect: toImageRect(),
+      copy: true,
+      save,
+    });
+  }
+
+  function cancel() {
+    sendPlugin('snip:cancel', {});
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) {
+      cancel();
+      return;
+    }
+    const handle = e.target.closest('.handle');
+    if (handle && sel) {
+      drag = { mode: handle.dataset.h, startX: e.clientX, startY: e.clientY, orig: { ...sel } };
+      return;
+    }
+    drag = { mode: 'new', startX: e.clientX, startY: e.clientY };
+    sel = { x: e.clientX, y: e.clientY, w: 0, h: 0 };
+    syncCutout();
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const cx = Math.max(0, Math.min(window.innerWidth, e.clientX));
+    const cy = Math.max(0, Math.min(window.innerHeight, e.clientY));
+    if (drag.mode === 'new') {
+      sel = {
+        x: Math.min(drag.startX, cx),
+        y: Math.min(drag.startY, cy),
+        w: Math.abs(cx - drag.startX),
+        h: Math.abs(cy - drag.startY),
+      };
+    } else {
+      const o = drag.orig;
+      let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+      if (drag.mode.includes('w')) x1 = Math.min(x2 - 8, cx);
+      if (drag.mode.includes('e')) x2 = Math.max(x1 + 8, cx);
+      if (drag.mode.includes('n')) y1 = Math.min(y2 - 8, cy);
+      if (drag.mode.includes('s')) y2 = Math.max(y1 + 8, cy);
+      sel = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+    }
+    syncCutout();
+  });
+
+  window.addEventListener('pointerup', () => { drag = null; });
+  stage.addEventListener('dblclick', () => confirm(true));
+  window.addEventListener('contextmenu', (e) => { e.preventDefault(); cancel(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cancel();
+    else if (e.key === 'Enter') confirm(true);
+  });
+
+  for (const btn of document.querySelectorAll('[data-layer]')) {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); setLayer(btn.dataset.layer); });
+  }
+  document.getElementById('btn-fullscreen').addEventListener('click', (e) => {
+    e.stopPropagation();
+    sel = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
+    syncCutout();
+  });
+  document.getElementById('btn-save-copy').addEventListener('click', (e) => { e.stopPropagation(); confirm(true); });
+  document.getElementById('btn-copy-only').addEventListener('click', (e) => { e.stopPropagation(); confirm(false); });
+  document.getElementById('btn-cancel').addEventListener('click', (e) => { e.stopPropagation(); cancel(); });
+
+  function onOpen(payload) {
+    const p = payload || {};
+    state = {
+      width: p.width || 1280,
+      height: p.height || 720,
+      activeLayer: p.activeLayer || 'full',
+      availableLayers: Array.isArray(p.availableLayers) ? p.availableLayers : ['full'],
+      previews: p.previewUrl ? { [p.activeLayer || 'full']: p.previewUrl } : (p.previews || {}),
+    };
+    sel = null;
+    for (const btn of document.querySelectorAll('[data-layer]')) {
+      const layer = btn.dataset.layer;
+      btn.disabled = !state.availableLayers.includes(layer) && !state.previews[layer];
+    }
+    setLayer(state.activeLayer);
+  }
+
+  function onLayerData({ layer, previewUrl }) {
+    if (!layer || !previewUrl) return;
+    state.previews[layer] = previewUrl;
+    if (state.activeLayer === layer) {
+      preview.src = previewUrl;
+      syncCutout();
+    }
+  }
+
+  window.addEventListener('plugin:screenshot-snip:snip:open', (e) => onOpen(e.detail));
+  window.addEventListener('plugin:screenshot-snip:snip:layer-data', (e) => onLayerData(e.detail));
+  window.addEventListener('atrium-pane-shown', () => sendPlugin('snip:overlay-ready', {}));
+
+  const wait = setInterval(() => {
+    if (!window.AtriumPlugin) return;
+    clearInterval(wait);
+    window.AtriumPlugin.on('snip:open', onOpen);
+    window.AtriumPlugin.on('snip:layer-data', onLayerData);
+    window.AtriumPlugin.send('snip:overlay-ready', {});
+  }, 50);
+</script>
+<script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+</body>
+</html>

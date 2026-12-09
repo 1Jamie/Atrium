@@ -1,6 +1,6 @@
 {
   "name": "atrium",
-  "version": "0.5.0-rc.0",
+  "version": "0.5.0-rc.1",
   "description": "Lotus Atrium — nested compositor / Steam launch wrapper (consumer of @lotus-gui/core)",
   "private": true,
   "bin": {
@@ -23,6 +23,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@lotus-gui/core": "file:../lotus/packages/lotus-core"
+    "@lotus-gui/core": "file:../lotus/packages/lotus-core",
+    "jpeg-js": "^0.4.4"
   }
 }

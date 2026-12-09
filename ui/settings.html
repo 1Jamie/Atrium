@@ -826,7 +826,7 @@
           <div class="about-card">
             <div class="about-row">
               <span class="k">Atrium Version</span>
-              <span class="about-version" id="aboutVersionVal">v0.5.0-rc.0</span>
+              <span class="about-version" id="aboutVersionVal">v0.5.0-rc.1</span>
             </div>
             <div class="about-row">
               <span class="k">Repository</span>
@@ -838,6 +838,8 @@
     </aside>
   </div>
 
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+  <script src="lotus-resource://localhost/ui/drag_scroll.js"></script>
   <script>
     const overlayEl = document.getElementById('overlay');
     const drawerEl = document.getElementById('drawer');
@@ -1154,7 +1156,8 @@
       renderFirstParty();
       pluginListEl.textContent = '';
       const rows = Array.isArray(state.plugins) ? state.plugins : [];
-      for (const p of rows) {
+      const tabRows = rows.filter((r) => r.hasDockTab);
+      rows.forEach((p) => {
         const li = document.createElement('li');
         li.className = 'plugin-item';
         const info = document.createElement('div');
@@ -1239,6 +1242,31 @@
           actions.appendChild(rmBtn);
         }
 
+        if (p.hasDockTab) {
+          const tabIdx = tabRows.indexOf(p);
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'mini-btn';
+          upBtn.textContent = '↑';
+          upBtn.title = 'Move up (earlier tab)';
+          upBtn.disabled = tabIdx <= 0;
+          upBtn.addEventListener('click', () => {
+            sendIpc('atrium-plugin-reorder', { id: p.id, direction: 'up' });
+          });
+          actions.appendChild(upBtn);
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.className = 'mini-btn';
+          downBtn.textContent = '↓';
+          downBtn.title = 'Move down (later tab)';
+          downBtn.disabled = tabIdx < 0 || tabIdx >= tabRows.length - 1;
+          downBtn.addEventListener('click', () => {
+            sendIpc('atrium-plugin-reorder', { id: p.id, direction: 'down' });
+          });
+          actions.appendChild(downBtn);
+        }
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'pill-btn' + (p.enabled && p.status !== 'pending-consent' ? ' on' : '');
@@ -1251,7 +1279,7 @@
 
         li.append(info, actions);
         pluginListEl.appendChild(li);
-      }
+      });
     }
 
     function renderHotkeys() {
@@ -1468,8 +1496,7 @@
     renderSettings();
     renderPlugins();
     renderHotkeys();
+    sendIpc('atrium-settings-ready', {});
   </script>
-  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
-  <script src="lotus-resource://localhost/ui/drag_scroll.js"></script>
 </body>
 </html>

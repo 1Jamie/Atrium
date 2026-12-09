@@ -1,0 +1,19 @@
+{
+  "id": "screenshot-snip",
+  "name": "Screenshot & Snip",
+  "version": "0.1.0",
+  "host": "host.js",
+  "permissions": [
+    "ui:dock",
+    "ui:overlay",
+    "ui:action",
+    "ui:notifications",
+    "shell:control",
+    "storage"
+  ],
+  "data_policy": {
+    "egress": "none",
+    "persistence": "filesystem",
+    "local_derived_signals": "none"
+  }
+}

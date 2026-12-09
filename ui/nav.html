@@ -167,6 +167,7 @@
 </head>
 <body class="game-mode" data-accent="perf">
   <div class="cluster" id="cluster"></div>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
   <script>
     const clusterEl = document.getElementById('cluster');
     let mode = 'game';
@@ -293,8 +294,12 @@
         ? window.lotus.ipc
         : null;
     if (eventSource) eventSource.on('atrium-shell-chrome', onShellChrome);
+    try {
+      const ipc = lotusIpc();
+      if (ipc && typeof ipc._connectWs === 'function') ipc._connectWs();
+      if (ipc?.send) ipc.send('atrium-shell-chrome-ready', {});
+    } catch (_) {}
     render();
   </script>
-  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
 </body>
 </html>

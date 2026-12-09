@@ -295,6 +295,55 @@ const cfg = parseArgs(process.argv);
 cfg.gameLabel = shortGameLabel(cfg.command, cfg.args);
 console.error(`[atrium] parsed command=${cfg.command} args=${cfg.args.length}`);
 
+function buildLotusNestConfig(cfg) {
+  const boolOrUndef = (v) => {
+    if (v == null || v === '') return undefined;
+    const s = String(v).trim().toLowerCase();
+    if (s === '1' || s === 'true' || s === 'yes') return true;
+    if (s === '0' || s === 'false' || s === 'no') return false;
+    return undefined;
+  };
+  const numOrUndef = (v) => {
+    if (v == null || v === '') return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  let screencastMode = 'auto';
+  const scOverride = boolOrUndef(process.env.ATRIUM_SCREENCAST);
+  if (scOverride === true || boolOrUndef(process.env.ATRIUM_OWN_SCREENCAST) === true) {
+    screencastMode = 'own';
+  } else if (scOverride === false) {
+    screencastMode = 'host';
+  }
+  return {
+    ipcPrefix: 'atrium',
+    portalBusName: 'org.freedesktop.impl.portal.desktop.atrium',
+    screencastMode,
+    gameMode: cfg.gameMode ? true : boolOrUndef(process.env.ATRIUM_GAMEMODE),
+    refreshHz: cfg.refreshHz > 0 ? cfg.refreshHz : numOrUndef(process.env.ATRIUM_REFRESH),
+    pacingMode: process.env.ATRIUM_PACING || undefined,
+    pacingDiag: process.env.ATRIUM_PACING_DIAG != null,
+    jitFrameDone: boolOrUndef(process.env.ATRIUM_JIT_FRAMEDONE),
+    inputDiag: process.env.ATRIUM_INPUT_DIAG != null,
+    dbusDiag: boolOrUndef(process.env.ATRIUM_DBUS_DIAG) === true,
+    memDiag: process.env.ATRIUM_MEM_DIAG != null,
+    gameStats: process.env.ATRIUM_NO_GAME_STATS == null,
+    statsIntervalMs: numOrUndef(process.env.ATRIUM_STATS_INTERVAL_MS),
+    savedLdPreload: process.env.ATRIUM_SAVED_LD_PRELOAD || undefined,
+    gameWidth: cfg.gameWidth,
+    gameHeight: cfg.gameHeight,
+    evdevTouch: boolOrUndef(process.env.ATRIUM_EVDEV_TOUCH),
+    evdevTouchDeviceName: process.env.ATRIUM_EVDEV_TOUCH_DEVICE_NAME || undefined,
+    touchViewport: process.env.ATRIUM_TOUCH_VIEWPORT || undefined,
+    touchCalibrationMatrix: process.env.ATRIUM_TOUCH_CALIBRATION_MATRIX || undefined,
+    touchRotation: process.env.ATRIUM_TOUCH_ROTATION || undefined,
+    touchPointerDebounceMs: numOrUndef(process.env.ATRIUM_TOUCH_POINTER_DEBOUNCE_MS),
+    evdevMouse: boolOrUndef(process.env.ATRIUM_EVDEV_MOUSE),
+    mouseSensitivity: numOrUndef(process.env.ATRIUM_MOUSE_SENSITIVITY),
+    inputLatchOnly: boolOrUndef(process.env.ATRIUM_INPUT_LATCH_ONLY) === true,
+  };
+}
+
 process.env.ATRIUM_GAME_WIDTH = String(cfg.gameWidth);
 process.env.ATRIUM_GAME_HEIGHT = String(cfg.gameHeight);
 if (cfg.refreshHz > 0) process.env.ATRIUM_REFRESH = String(cfg.refreshHz);
@@ -305,6 +354,10 @@ console.log(
     (cfg.gameMode ? '  gamemode' : '') +
     (cfg.fullscreen ? '  fullscreen' : '')
 );
+
+if (typeof app.setNestConfig === 'function') {
+  app.setNestConfig(buildLotusNestConfig(cfg));
+}
 
 startShell(cfg).catch((err) => {
   console.error('[atrium] shell failed:', err);

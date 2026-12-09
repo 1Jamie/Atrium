@@ -1,10 +1,10 @@
 # Atrium
 
-Nested Wayland/Xwayland compositor and Steam launch wrapper built with Lotus ([@lotus-gui/core](https://github.com/1Jamie/project-lotus)). The shell, plugins, themes, profile, and Steam/Game Mode wrapper live in this repo. Nest primitives (`createExternalAppPane`, `setGameMode`, Dual-Kawase backdrop blur, host hotkeys) live in Lotus.
+Nested Wayland/Xwayland compositor and Steam launch wrapper built with Lotus ([@lotus-gui/core](https://github.com/1Jamie/project-lotus)). The shell, plugins, themes, profile, and Steam/Game Mode wrapper live in this repo. Nest primitives (`createExternalAppPane`, `setGameMode`, `setNestConfig`, `setNestInputConfig`, Dual-Kawase backdrop blur, host hotkeys) live in Lotus.
 
 Most of this project work is in the https://github.com/1Jamie/project-lotus/tree/v0.5.0-devel branch as we work toward 0.5.0 of Lotus and 0.5.0 of Atrium. The idea is to separate the architectural pieces so Atrium can be modified and built on top of without having to mess with the Rust internals: presentation, design, and UX live in Atrium while the primitives (Wayland server, compositor passes, input capture) live in Lotus. The goal is to keep the compositor composable from Node and plugins without digging into Rust.
 
-This is the `0.5.0-rc.0` release candidate, on the Lotus `0.5.0-devel` line.
+This is the `0.5.0-rc.1` release candidate, on the Lotus `0.5.0-devel` line.
 
 ![Blur my Shell theme with Dual-Kawase glass and Petal-SR Scaling](docs/images/preview-blur-my-shell.png)
 
@@ -32,19 +32,19 @@ This is the `0.5.0-rc.0` release candidate, on the Lotus `0.5.0-devel` line.
 
 ## Install
 
-Download `atrium-installer-0.5.0-rc.0-x86_64.AppImage` from the [release](https://github.com/1Jamie/Atrium/releases/tag/v0.5.0-rc.0). The file is a bash header plus a `tar.xz`. It is not a FUSE AppImage, you run it only to install or uninstall Atrium.
+Download `atrium-installer-0.5.0-rc.1-x86_64.AppImage` from the [release](https://github.com/1Jamie/Atrium/releases/tag/v0.5.0-rc.1). The file is a bash header plus a `tar.xz`. It is not a FUSE AppImage, you run it only to install or uninstall Atrium.
 
 ```bash
-chmod +x atrium-installer-0.5.0-rc.0-x86_64.AppImage
-./atrium-installer-0.5.0-rc.0-x86_64.AppImage
+chmod +x atrium-installer-0.5.0-rc.1-x86_64.AppImage
+./atrium-installer-0.5.0-rc.1-x86_64.AppImage
 ```
 
 That extracts into `~/.local/share/atrium`. If `~/.local/bin/atrium` is missing, or it already points at an Atrium install, the installer links it there. If that path is some other program, the installer leaves it alone and prints a note. No root. No `.desktop` file.
 
 ```bash
-./atrium-installer-0.5.0-rc.0-x86_64.AppImage --prefix ~/.local/share/atrium
-./atrium-installer-0.5.0-rc.0-x86_64.AppImage --uninstall
-./atrium-installer-0.5.0-rc.0-x86_64.AppImage --uninstall --purge
+./atrium-installer-0.5.0-rc.1-x86_64.AppImage --prefix ~/.local/share/atrium
+./atrium-installer-0.5.0-rc.1-x86_64.AppImage --uninstall
+./atrium-installer-0.5.0-rc.1-x86_64.AppImage --uninstall --purge
 ```
 
 `--purge` also deletes `~/.config/lotus-atrium` and `~/.cache/lotus-atrium`.
@@ -56,7 +56,7 @@ That extracts into `~/.local/share/atrium`. If `~/.local/bin/atrium` is missing,
 | `~/.local/share/atrium/` | The app: `atrium-host`, `lotus.linux-x64-gnu.node`, `bin/atrium`, `ui/`, `lib/`, bundled `plugins/`, `scripts/install-plugin.js` |
 | `~/.local/bin/atrium` | Symlink to `~/.local/share/atrium/bin/atrium` |
 | `~/.config/lotus-atrium/` | Profile and user plugins (`plugins/<id>/`) |
-| `~/.cache/lotus-atrium/` | Resource root, Ghostty AppImage cache, and similar downloads |
+| `~/.cache/lotus-atrium/` | Resource root and plugin download cache |
 | `~/.local/share/xdg-desktop-portal/portals/atrium.portal` | Gamescope ScreenCast backend (used only in gamescope-as-session) |
 | `~/.config/xdg-desktop-portal/gamescope-portals.conf` | Preferred `ScreenCast=atrium` when XDP desktop is gamescope |
 

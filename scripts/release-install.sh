@@ -10,13 +10,14 @@ die() {
 
 usage() {
   cat <<'EOF'
-usage: scripts/release-install.sh [--jobs N] [--prefix DIR] [--skip-lotus] [--help]
+usage: scripts/release-install.sh [--jobs N] [--prefix DIR] [--skip-lotus] [--force-lotus] [--help]
 
   Full chain: lotus release build → atrium SEA dir → AppImage → install.
 
   --jobs N       cargo/napi parallel jobs (default: 4)
   --prefix DIR   install prefix (default: ~/.local/share/atrium)
   --skip-lotus   reuse the existing lotus.linux-*.node; only package + install
+  --force-lotus  always run lotus release build even when .node is newer than sources
   --help         this text
 EOF
 }
@@ -58,6 +59,7 @@ VERSION="$(node -p "require('${ATRIUM_ROOT}/package.json').version")"
 PREFIX="${HOME}/.local/share/atrium"
 JOBS=4
 SKIP_LOTUS=0
+FORCE_LOTUS=0
 TOTAL_STEPS=4
 
 while [[ $# -gt 0 ]]; do
@@ -83,6 +85,10 @@ while [[ $# -gt 0 ]]; do
     --skip-lotus)
       SKIP_LOTUS=1
       TOTAL_STEPS=3
+      shift
+      ;;
+    --force-lotus)
+      FORCE_LOTUS=1
       shift
       ;;
     --help|-h)
@@ -112,6 +118,15 @@ printf '  prefix: %s\n' "$PREFIX"
 printf '  jobs:   %s\n' "$JOBS"
 if [[ "$SKIP_LOTUS" -eq 1 ]]; then
   printf '  lotus:  skip (reuse existing .node)\n'
+fi
+
+NODE_MOD="$(ls -1 "${LOTUS_CORE}"/lotus.linux-*.node 2>/dev/null | head -1 || true)"
+if [[ "$SKIP_LOTUS" -eq 0 && "$FORCE_LOTUS" -eq 0 && -n "$NODE_MOD" && -f "$NODE_MOD" ]]; then
+  if [[ -z "$(find "${LOTUS_CORE}/src" "${LOTUS_CORE}/vendor" "${LOTUS_CORE}/Cargo.toml" "${LOTUS_CORE}/Cargo.lock" "${LOTUS_CORE}/build.rs" -type f -newer "$NODE_MOD" 2>/dev/null | head -1)" ]]; then
+    printf '  lotus:  up to date (%s; pass --force-lotus to rebuild)\n' "$(basename "$NODE_MOD")"
+    SKIP_LOTUS=1
+    TOTAL_STEPS=3
+  fi
 fi
 
 if [[ "$SKIP_LOTUS" -eq 0 ]]; then

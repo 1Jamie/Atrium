@@ -6,6 +6,8 @@ const {
   PERF_DETAIL_LEVELS,
   detectDetailLevel,
   nextDetailFields,
+  readChildren,
+  classifyStackRole,
 } = require('../plugins/perf-hud/host');
 
 describe('perf-hud 4-level detail quick action', () => {
@@ -67,5 +69,35 @@ describe('perf-hud 4-level detail quick action', () => {
     const customVerbose = { ...customBasic, self: true };
     assert.equal(detectDetailLevel(customVerbose), 3);
     assert.equal(detectDetailLevel(nextDetailFields(customVerbose)), 0);
+  });
+});
+
+describe('perf-hud stack memory helpers', () => {
+  it('reads child PIDs across all threads in /proc/<pid>/task/*/children', () => {
+    const fakeFs = {
+      readdirSync(dir) {
+        assert.equal(dir, '/proc/100/task');
+        return ['100', '101', '102'];
+      },
+      readFileSync(file) {
+        if (file === '/proc/100/task/100/children') return '200\n';
+        if (file === '/proc/100/task/101/children') return '201 202 ';
+        if (file === '/proc/100/task/102/children') return '201\n';
+        throw new Error('ENOENT');
+      },
+    };
+    assert.deepEqual(readChildren(100, fakeFs), [200, 201, 202]);
+  });
+
+  it('classifies host node vs plugin and external app subtrees without double-counting', () => {
+    assert.equal(classifyStackRole('node /app/main.js', null, { isHostNode: true }), 'node');
+    assert.equal(
+      classifyStackRole('chromium --app=https://discord.com/app --class=atrium-discord', null),
+      'plugins'
+    );
+    assert.equal(classifyStackRole('/usr/lib/chromium/chrome --type=renderer', 'plugins'), 'plugins');
+    assert.equal(classifyStackRole('/tmp/.mount_ghostty/AppRun', null), 'plugins');
+    assert.equal(classifyStackRole('bwrap --ro-bind / / node runner.js', null), 'plugins');
+    assert.equal(classifyStackRole('node worker.js', 'plugins'), 'plugins');
   });
 });

@@ -290,6 +290,9 @@ async function activate(ctx) {
       ctx.shell.win.off('resize', onResize);
     }
   };
+  if (Array.isArray(ctx._sdkDisposables)) {
+    ctx._sdkDisposables.push({ dispose: ctx._buddyCleanup });
+  }
 
   syncOverlayRect();
   syncProbeSubscription();

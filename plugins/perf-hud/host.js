@@ -103,14 +103,26 @@ function readCmdline(pid) {
   }
 }
 
-function readChildren(pid) {
+function readChildren(pid, fsImpl = fs) {
+  const out = new Set();
+  const taskDir = `/proc/${pid}/task`;
+  let tids;
   try {
-    const text = fs.readFileSync(`/proc/${pid}/task/${pid}/children`, 'utf8').trim();
-    if (!text) return [];
-    return text.split(/\s+/).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+    tids = fsImpl.readdirSync(taskDir);
   } catch (_) {
-    return [];
+    tids = [String(pid)];
   }
+  for (const tid of tids) {
+    try {
+      const text = fsImpl.readFileSync(`${taskDir}/${tid}/children`, 'utf8').trim();
+      if (!text) continue;
+      for (const part of text.split(/\s+/)) {
+        const n = Number(part);
+        if (Number.isFinite(n) && n > 0) out.add(n);
+      }
+    } catch (_) {}
+  }
+  return Array.from(out);
 }
 
 function readProcMemKb(pid) {
@@ -152,6 +164,8 @@ function looksLikeGameProcess(cmdline) {
   if (
     c.includes('ghostty') ||
     c.includes('discordo') ||
+    c.includes('atrium-discord') ||
+    c.includes('discord.com') ||
     c.includes('apprun') ||
     /(^|\/)node(\s|$)/.test(c) ||
     c.includes('main.js') ||
@@ -186,9 +200,15 @@ function atriumRootPid() {
   return selfPid;
 }
 
+function classifyStackRole(cmdline, inheritedRole, { isHostNode = false } = {}) {
+  if (isHostNode) return 'node';
+  if (inheritedRole === 'plugins') return 'plugins';
+  return 'plugins';
+}
+
 /**
  * Atrium host footprint: this node process (JS + lotus .node) plus plugin
- * sidecars it spawned — never the nested game/Proton tree.
+ * sidecars and external app trees — never the nested game/Proton tree.
  *
  * `atrium_mb` is Σ PSS (or RssAnon fallback). `atrium_rss_mb` is Σ VmRSS
  * (overcounts shared pages; useful as an upper bound).
@@ -196,15 +216,18 @@ function atriumRootPid() {
 function sampleAtriumSelfMemory() {
   const launcher = process.pid;
   const root = atriumRootPid();
-  const hostPids = [];
-  const stack = [root];
+  const hostEntries = [];
+  const stack = [{ pid: root, role: null }];
   const seen = new Set();
 
   // Include the tiny launcher node when it forked the worker.
-  if (launcher !== root) hostPids.push(launcher);
+  if (launcher !== root) {
+    seen.add(launcher);
+    hostEntries.push({ pid: launcher, role: 'node', cmd: readCmdline(launcher) });
+  }
 
   while (stack.length) {
-    const pid = stack.pop();
+    const { pid, role: inheritedRole } = stack.pop();
     if (seen.has(pid)) continue;
     seen.add(pid);
 
@@ -213,9 +236,15 @@ function sampleAtriumSelfMemory() {
       continue; // drop this subtree
     }
 
-    if (!hostPids.includes(pid)) hostPids.push(pid);
+    const isHostNode =
+      pid === root ||
+      pid === launcher ||
+      (/(^|\/)node(\s|$)/.test(cmd) && cmd.includes('main.js'));
+    const role = classifyStackRole(cmd, inheritedRole, { isHostNode });
+
+    hostEntries.push({ pid, role, cmd });
     for (const child of readChildren(pid)) {
-      if (!seen.has(child)) stack.push(child);
+      if (!seen.has(child)) stack.push({ pid: child, role });
     }
   }
 
@@ -223,25 +252,19 @@ function sampleAtriumSelfMemory() {
   let rssKb = 0;
   let nodePssKb = 0;
   let pluginPssKb = 0;
-  let ghosttyPssKb = 0;
-  let discordoPssKb = 0;
   const parts = [];
 
-  for (const pid of hostPids) {
+  for (const { pid, role, cmd } of hostEntries) {
     const { pssKb: p, rssKb: r } = readProcMemKb(pid);
-    const cmd = readCmdline(pid);
     pssKb += p;
     rssKb += r;
-    const isNode = pid === root || pid === launcher || (/(^|\/)node(\s|$)/.test(cmd) && cmd.includes('main.js'));
-    if (isNode) nodePssKb += p;
+    if (role === 'node') nodePssKb += p;
     else pluginPssKb += p;
-    if (cmd.includes('ghostty') || cmd.includes('AppRun')) ghosttyPssKb += p;
-    if (cmd.includes('discordo')) discordoPssKb += p;
     if (
       (process.env.ATRIUM_MEM_DIAG === '1' || process.env.ATRIUM_PACING_DIAG === '1') &&
       p > 0
     ) {
-      parts.push({ pid, pssMb: p / 1024, rssMb: r / 1024, cmd: cmd.slice(0, 80) });
+      parts.push({ pid, role, pssMb: p / 1024, rssMb: r / 1024, cmd: cmd.slice(0, 80) });
     }
   }
 
@@ -250,9 +273,7 @@ function sampleAtriumSelfMemory() {
     atrium_rss_mb: bytesToMb(rssKb * 1024),
     atrium_node_mb: bytesToMb(nodePssKb * 1024),
     atrium_plugins_mb: bytesToMb(pluginPssKb * 1024),
-    atrium_ghostty_mb: bytesToMb(ghosttyPssKb * 1024),
-    atrium_discordo_mb: bytesToMb(discordoPssKb * 1024),
-    atrium_procs: hostPids.length,
+    atrium_procs: hostEntries.length,
     _atrium_parts: parts,
   };
 }
@@ -463,6 +484,8 @@ async function activate(ctx) {
 
   let lastMemDiagAt = 0;
 
+  let cachedMem = null;
+  let lastMemSampleAt = 0;
   let cachedSelf = null;
   let lastSelfSampleAt = 0;
   let hasUma = !!findAmdgpuMem();
@@ -478,7 +501,12 @@ async function activate(ctx) {
     }
 
     if (need.ram || need.pool) {
-      const mem = sampleMemory();
+      const now = Date.now();
+      if (!cachedMem || now - lastMemSampleAt >= 1000) {
+        lastMemSampleAt = now;
+        cachedMem = sampleMemory();
+      }
+      const mem = cachedMem;
       const nextUma = !!mem.ram_uma;
       if (hasUma !== nextUma) {
         hasUma = nextUma;
@@ -503,8 +531,7 @@ async function activate(ctx) {
       const self = cachedSelf;
       out.atrium_mb = self.atrium_mb;
       out.atrium_node_mb = self.atrium_node_mb;
-      out.atrium_ghostty_mb = self.atrium_ghostty_mb;
-      out.atrium_discordo_mb = self.atrium_discordo_mb;
+      out.atrium_plugins_mb = self.atrium_plugins_mb;
       if (
         process.env.ATRIUM_MEM_DIAG === '1' ||
         process.env.ATRIUM_PACING_DIAG === '1'
@@ -514,8 +541,6 @@ async function activate(ctx) {
           ctx.log(
             `self-mem PSS=${self.atrium_mb.toFixed(0)}M ` +
               `(node=${self.atrium_node_mb.toFixed(0)}M ` +
-              `ghostty=${self.atrium_ghostty_mb.toFixed(0)}M ` +
-              `discordo=${self.atrium_discordo_mb.toFixed(0)}M ` +
               `plugins=${self.atrium_plugins_mb.toFixed(0)}M ` +
               `procs=${self.atrium_procs}) RSSΣ=${self.atrium_rss_mb.toFixed(0)}M`
           );
@@ -713,4 +738,6 @@ module.exports = {
   PERF_DETAIL_LEVELS,
   detectDetailLevel,
   nextDetailFields,
+  readChildren,
+  classifyStackRole,
 };

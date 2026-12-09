@@ -229,11 +229,8 @@
       let s = fmtMb(stats.atrium_mb);
       const bits = [];
       if (stats.atrium_node_mb != null) bits.push('n ' + fmtMb(stats.atrium_node_mb));
-      if (stats.atrium_ghostty_mb != null && Number(stats.atrium_ghostty_mb) > 0) {
-        bits.push('g ' + fmtMb(stats.atrium_ghostty_mb));
-      }
-      if (stats.atrium_discordo_mb != null && Number(stats.atrium_discordo_mb) > 0) {
-        bits.push('d ' + fmtMb(stats.atrium_discordo_mb));
+      if (stats.atrium_plugins_mb != null && Number(stats.atrium_plugins_mb) > 0) {
+        bits.push('p ' + fmtMb(stats.atrium_plugins_mb));
       }
       if (bits.length) s += ' · ' + bits.join(' · ');
       return s;

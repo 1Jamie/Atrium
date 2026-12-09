@@ -7,12 +7,14 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('events');
 const {
+  PERMISSIONS,
   PermissionDeniedError,
   validateManifest,
   analyzeSecurity,
   resolveGrantedPermissions,
   diffPermissionEscalation,
   consentSignature,
+  reconcilePermissionSignature,
   needsLaunchPrompt,
 } = require('../lib/plugin_permissions');
 const { createPluginContext } = require('../lib/plugin_context');
@@ -353,6 +355,7 @@ describe('PluginContext runtime capability arbitrator', () => {
         'perf-hud',
         'scaling-sharpening',
         'screencast-picker',
+        'screenshot-snip',
         'static-crosshair',
       ]);
       assert.equal(shell._pluginStates.get('atrium-buddy').status, 'pending-consent');
@@ -387,6 +390,7 @@ describe('PluginContext runtime capability arbitrator', () => {
         'perf-hud',
         'scaling-sharpening',
         'screencast-picker',
+        'screenshot-snip',
         'static-crosshair',
       ]);
       await unloadPlugins(shell);
@@ -572,5 +576,116 @@ describe('PluginContext runtime capability arbitrator', () => {
     shell.mode = 'overlay';
     ctx._applyShellMode('overlay');
     assert.equal(rawPane.passthrough, false);
+  });
+});
+
+describe('affected-only permission signature reconciliation', () => {
+  it('auto-denies new unused Atrium permissions and advances approvedSignature without re-prompting', () => {
+    const manifest = {
+      id: 'sample-plugin',
+      version: '1.0.0',
+      permissions: ['ui:dock', 'shell:control'],
+      data_policy: {
+        egress: 'none',
+        persistence: 'profile',
+        local_derived_signals: 'none',
+      },
+    };
+    const oldRegistry = {
+      'ui:dock': PERMISSIONS['ui:dock'],
+      'shell:control': PERMISSIONS['shell:control'],
+    };
+    const newRegistry = {
+      ...oldRegistry,
+      'future:new-cap': { tier: 'protected', label: 'New Cap', description: 'Future' },
+    };
+
+    const profileEntry = {
+      enabled: true,
+      grantedPermissions: ['ui:dock', 'shell:control'],
+      deniedPermissions: [],
+      approvedSignature: consentSignature(manifest, oldRegistry),
+      egressPolicy: 'none',
+      airgapAcknowledged: false,
+    };
+
+    const res = reconcilePermissionSignature(manifest, profileEntry, {
+      isBundled: false,
+      registry: newRegistry,
+    });
+    assert.equal(res.changed, true);
+    assert.equal(res.affected, false);
+    assert.deepEqual(res.newlyDenied, ['future:new-cap']);
+    assert.deepEqual(profileEntry.deniedPermissions, ['future:new-cap']);
+    assert.equal(profileEntry.approvedSignature, consentSignature(manifest, newRegistry));
+  });
+
+  it('triggers re-consent when plugin requests a new protected permission or used permission tier escalates', () => {
+    const manifest = {
+      id: 'sample-plugin',
+      version: '1.0.0',
+      permissions: ['ui:dock', 'shell:control'],
+      data_policy: {
+        egress: 'none',
+        persistence: 'profile',
+        local_derived_signals: 'none',
+      },
+    };
+    const oldRegistry = {
+      'ui:dock': { tier: 'standard' },
+      'shell:control': { tier: 'protected' },
+    };
+    const escalatedRegistry = {
+      'ui:dock': { tier: 'protected' },
+      'shell:control': { tier: 'protected' },
+    };
+
+    const prevSig = consentSignature(manifest, oldRegistry);
+    const profileEntry = {
+      enabled: true,
+      grantedPermissions: ['ui:dock', 'shell:control'],
+      deniedPermissions: [],
+      approvedSignature: prevSig,
+      egressPolicy: 'none',
+    };
+
+    // 1. Plugin itself requests a new protected permission
+    const updatedManifest = {
+      ...manifest,
+      permissions: ['ui:dock', 'shell:control', 'process:external-app'],
+    };
+    const selfChange = reconcilePermissionSignature(updatedManifest, profileEntry, {
+      isBundled: false,
+    });
+    assert.equal(selfChange.affected, true);
+    assert.equal(profileEntry.approvedSignature, prevSig);
+
+    // 2. A permission this plugin DOES use changes tier
+    const tierChange = reconcilePermissionSignature(manifest, profileEntry, {
+      isBundled: false,
+      registry: escalatedRegistry,
+    });
+    assert.equal(tierChange.affected, true);
+    assert.equal(profileEntry.approvedSignature, prevSig);
+  });
+
+  it('never grants permissions present in deniedPermissions', () => {
+    const manifest = {
+      id: 'sample-plugin',
+      version: '1.0.0',
+      permissions: ['ui:dock', 'storage'],
+      data_policy: {
+        egress: 'none',
+        persistence: 'profile',
+        local_derived_signals: 'none',
+      },
+    };
+    const res = resolveGrantedPermissions(manifest, {
+      enabled: true,
+      grantedPermissions: ['ui:dock', 'storage'],
+      deniedPermissions: ['storage'],
+    });
+    assert.equal(res.granted.has('ui:dock'), true);
+    assert.equal(res.granted.has('storage'), false);
   });
 });

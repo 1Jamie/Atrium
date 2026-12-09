@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="lotus-resource://localhost/ui/theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent !important;
+      color: var(--atrium-text);
+      font-family: var(--atrium-font-sans);
+      overflow: hidden;
+    }
+    .panel {
+      height: 100%;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: auto;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.75fr);
+      gap: 18px;
+      max-width: 1120px;
+      margin: 0 auto;
+      width: 100%;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .card-box {
+      background: var(--atrium-bg-card);
+      border: 1px solid var(--atrium-border-subtle);
+      border-radius: var(--atrium-radius);
+      padding: 16px;
+      box-shadow: var(--atrium-highlight-top);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .section-title {
+      font-size: var(--atrium-text-section);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--atrium-text-muted);
+    }
+    .sub-hint {
+      font-size: 12px;
+      color: var(--atrium-text-dim);
+      font-family: var(--atrium-font-mono);
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-recess);
+      color: var(--atrium-text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 120ms ease, background 120ms ease, transform 80ms ease;
+    }
+    .btn:hover { border-color: var(--atrium-accent-border); }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary {
+      background: var(--atrium-accent-soft);
+      border-color: var(--atrium-accent-border);
+      color: var(--atrium-text);
+    }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 12px; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--atrium-text-muted);
+    }
+    .input, .select {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: var(--atrium-radius-sm);
+      border: 1px solid var(--atrium-border-subtle);
+      background: var(--atrium-bg-recess);
+      color: var(--atrium-text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .input { font-family: var(--atrium-font-mono); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: var(--atrium-radius-sm);
+      background: var(--atrium-bg-recess);
+      border: 1px solid var(--atrium-border-subtle);
+      font-size: 13px;
+      color: var(--atrium-text);
+      cursor: pointer;
+    }
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--atrium-accent);
+      cursor: pointer;
+    }
+
+    .radio-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .radio-opt {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 8px;
+      border-radius: var(--atrium-radius-sm);
+      background: var(--atrium-bg-recess);
+      border: 1px solid var(--atrium-border-subtle);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--atrium-text-muted);
+      cursor: pointer;
+    }
+    .radio-opt input[type="radio"] {
+      accent-color: var(--atrium-accent);
+      margin: 0;
+      cursor: pointer;
+    }
+    .radio-opt.is-selected {
+      background: var(--atrium-accent-soft);
+      border-color: var(--atrium-accent-border);
+      color: var(--atrium-text);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      border: 1px dashed var(--atrium-border-subtle);
+      border-radius: var(--atrium-radius);
+      color: var(--atrium-text-dim);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .shot {
+      background: var(--atrium-bg-recess);
+      border: 1px solid var(--atrium-border-subtle);
+      border-radius: var(--atrium-radius-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .shot img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+    .shot-meta {
+      padding: 8px 10px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--atrium-text-dim);
+      font-family: var(--atrium-font-mono);
+    }
+    .badge {
+      padding: 2px 6px;
+      border-radius: var(--atrium-radius-pill);
+      background: var(--atrium-accent-soft);
+      border: 1px solid var(--atrium-accent-border);
+      color: var(--atrium-text);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    .shot-actions {
+      padding: 6px 10px 10px;
+      display: flex;
+      gap: 6px;
+    }
+    .shot-actions .btn { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="grid">
+      <div class="col">
+        <div class="card-box">
+          <div class="section-head">
+            <span class="section-title">Recent Captures</span>
+            <span class="sub-hint" id="count-hint">0 / 10</span>
+          </div>
+          <div id="empty" class="empty-state">
+            No captures yet. Press <strong>PrintScreen</strong>, click <strong>Region Snip</strong>, or use <strong>Guide + R1</strong> in Steam.
+          </div>
+          <div id="history" class="gallery" style="display: none;"></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card-box">
+          <div class="section-head">
+            <span class="section-title">Capture</span>
+            <span class="sub-hint">PrintScreen</span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-snip" class="btn primary" style="flex: 1;">Region Snip</button>
+            <button id="btn-quick" class="btn" title="Shift+PrintScreen">Quick</button>
+            <button id="btn-full" class="btn" title="Ctrl+PrintScreen">Full</button>
+          </div>
+          <div class="sub-hint">
+            Shift+PrintScreen: quick copy+save · Ctrl+PrintScreen: full frame
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="section-head">
+            <span class="section-title">Settings</span>
+          </div>
+          <div class="field">
+            <span class="field-label">Save location</span>
+            <div class="radio-group" id="saveModeGroup">
+              <label class="radio-opt"><input type="radio" name="saveMode" value="system" />System</label>
+              <label class="radio-opt"><input type="radio" name="saveMode" value="steam" />Steam</label>
+              <label class="radio-opt"><input type="radio" name="saveMode" value="custom" />Custom</label>
+            </div>
+            <div id="resolvedDir" class="sub-hint" style="word-break: break-all;"></div>
+            <input id="customSaveDir" class="input" type="text" style="display: none;" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="defaultGameLayer">Default Game Mode layer</label>
+            <select id="defaultGameLayer" class="select">
+              <option value="game">Clean Game (no HUD)</option>
+              <option value="game-hud">Game + HUD Overlays</option>
+            </select>
+          </div>
+          <label class="toggle-row">
+            <span>Save snips to disk</span>
+            <input id="saveToDisk" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Sync Steam captures (Guide + R1)</span>
+            <input id="syncSteamScreenshots" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Show clipboard toast</span>
+            <input id="showToast" type="checkbox" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const saveModeRadios = Array.from(document.querySelectorAll('input[name="saveMode"]'));
+  const resolvedDirEl = document.getElementById('resolvedDir');
+  const customSaveDirEl = document.getElementById('customSaveDir');
+  const layerEl = document.getElementById('defaultGameLayer');
+  const saveDiskEl = document.getElementById('saveToDisk');
+  const syncSteamEl = document.getElementById('syncSteamScreenshots');
+  const showToastEl = document.getElementById('showToast');
+  const historyEl = document.getElementById('history');
+  const emptyEl = document.getElementById('empty');
+  const countHintEl = document.getElementById('count-hint');
+
+  function sendPlugin(ch, data) {
+    if (window.AtriumPlugin) {
+      window.AtriumPlugin.send(ch, data);
+    }
+  }
+
+  function currentSaveMode() {
+    const checked = saveModeRadios.find((r) => r.checked);
+    return checked ? checked.value : 'system';
+  }
+
+  function syncSaveDirVisibility(mode) {
+    const isCustom = mode === 'custom';
+    customSaveDirEl.style.display = isCustom ? 'block' : 'none';
+    resolvedDirEl.style.display = isCustom ? 'none' : 'block';
+    for (const r of saveModeRadios) {
+      r.checked = r.value === mode;
+      const lbl = r.closest('.radio-opt');
+      if (lbl) lbl.classList.toggle('is-selected', r.checked);
+    }
+  }
+
+  function pushConfig() {
+    const mode = currentSaveMode();
+    syncSaveDirVisibility(mode);
+    sendPlugin('snip:save-config', {
+      saveMode: mode,
+      customSaveDir: customSaveDirEl.value,
+      defaultGameLayer: layerEl.value,
+      saveToDisk: saveDiskEl.checked,
+      syncSteamScreenshots: syncSteamEl.checked,
+      showToast: showToastEl.checked,
+    });
+  }
+
+  document.getElementById('btn-snip').addEventListener('click', () => sendPlugin('snip:trigger', {}));
+  document.getElementById('btn-quick').addEventListener('click', () => sendPlugin('snip:quick', { forceFull: false }));
+  document.getElementById('btn-full').addEventListener('click', () => sendPlugin('snip:quick', { forceFull: true }));
+
+  for (const r of saveModeRadios) r.addEventListener('change', pushConfig);
+  customSaveDirEl.addEventListener('change', pushConfig);
+  layerEl.addEventListener('change', pushConfig);
+  saveDiskEl.addEventListener('change', pushConfig);
+  syncSteamEl.addEventListener('change', pushConfig);
+  showToastEl.addEventListener('change', pushConfig);
+
+  function onState(payload) {
+    const { config, history } = payload || {};
+    if (config) {
+      const mode = config.saveMode || 'system';
+      customSaveDirEl.value = config.customSaveDir || '';
+      resolvedDirEl.textContent = config.resolvedSaveDir || '';
+      syncSaveDirVisibility(mode);
+      layerEl.value = config.defaultGameLayer || 'game';
+      saveDiskEl.checked = !!config.saveToDisk;
+      syncSteamEl.checked = !!config.syncSteamScreenshots;
+      showToastEl.checked = !!config.showToast;
+    }
+    const items = Array.isArray(history) ? history : [];
+    countHintEl.textContent = `${items.length} / 10`;
+    if (items.length === 0) {
+      emptyEl.style.display = 'block';
+      historyEl.style.display = 'none';
+      historyEl.innerHTML = '';
+      return;
+    }
+    emptyEl.style.display = 'none';
+    historyEl.style.display = 'grid';
+    historyEl.innerHTML = '';
+    for (const item of items) {
+      const card = document.createElement('div');
+      card.className = 'shot';
+      const img = document.createElement('img');
+      img.src = item.thumbnailUrl;
+      const meta = document.createElement('div');
+      meta.className = 'shot-meta';
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = item.source;
+      const time = document.createElement('span');
+      time.textContent = new Date(item.timestamp).toLocaleTimeString();
+      meta.append(badge, time);
+      const acts = document.createElement('div');
+      acts.className = 'shot-actions';
+      const btnCrop = document.createElement('button');
+      btnCrop.className = 'btn sm';
+      btnCrop.textContent = 'Crop';
+      btnCrop.onclick = () => sendPlugin('snip:open-history', { id: item.id });
+      const btnCopy = document.createElement('button');
+      btnCopy.className = 'btn sm primary';
+      btnCopy.textContent = 'Copy';
+      btnCopy.onclick = () => sendPlugin('snip:copy-history', { id: item.id });
+      acts.append(btnCrop, btnCopy);
+      card.append(img, meta, acts);
+      historyEl.appendChild(card);
+    }
+  }
+
+  window.addEventListener('plugin:screenshot-snip:snip:state', (e) => onState(e.detail));
+  window.addEventListener('atrium-pane-shown', () => sendPlugin('snip:ready', {}));
+
+  const wait = setInterval(() => {
+    if (!window.AtriumPlugin) return;
+    clearInterval(wait);
+    window.AtriumPlugin.on('snip:state', onState);
+    window.AtriumPlugin.send('snip:ready', {});
+  }, 50);
+</script>
+<script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+</body>
+</html>

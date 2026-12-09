@@ -56,29 +56,37 @@ async function activate(ctx) {
   let activeId = null;
   let restoreMode = null;
 
-  const pane = await ctx.createSurfacePane('picker', {
-    entry: 'ui/index.html',
-    defaultRect: pickerRect(win),
-    layer: 'shell',
-    zIndex: 995,
-    // Always painted; interactive even in game mode so Go Live can consent.
-    visibility: 'always',
-    interactive: 'always',
-    reposition(p, w) {
-      const next = pickerRect(w);
-      p.setRect(next.x, next.y, next.width, next.height);
-    },
-  });
-
-  // Start hidden until a portal Start() arrives.
-  try {
-    pane.setVisible(false);
-  } catch (_) {}
+  async function ensurePickerPane() {
+    const existing = typeof ctx.getPane === 'function' ? ctx.getPane('picker') : null;
+    if (existing) return existing;
+    const p = await ctx.createSurfacePane('picker', {
+      entry: 'ui/index.html',
+      defaultRect: pickerRect(win),
+      layer: 'shell',
+      zIndex: 995,
+      // Always painted; interactive even in game mode so Go Live can consent.
+      visibility: 'always',
+      interactive: 'always',
+      reposition(pane, w) {
+        const next = pickerRect(w);
+        pane.setRect(next.x, next.y, next.width, next.height);
+      },
+    });
+    return p || (typeof ctx.getPane === 'function' ? ctx.getPane('picker') : null);
+  }
 
   function hidePicker() {
-    try {
-      pane.setVisible(false);
-    } catch (_) {}
+    const p = typeof ctx.getPane === 'function' ? ctx.getPane('picker') : null;
+    if (p) {
+      try {
+        p.setVisible(false);
+      } catch (_) {}
+    }
+    if (typeof ctx.destroyPane === 'function') {
+      try {
+        ctx.destroyPane('picker');
+      } catch (_) {}
+    }
     if (restoreMode && typeof ctx.shell.setMode === 'function') {
       try {
         ctx.shell.setMode(restoreMode);
@@ -103,7 +111,7 @@ async function activate(ctx) {
   ctx.ipc.on('share', () => resolve(true));
   ctx.ipc.on('cancel', () => resolve(false));
 
-  const onPick = (payload) => {
+  const onPick = async (payload) => {
     const id = payload && payload.id;
     if (!id) return;
     // Replace any in-flight pick.
@@ -124,6 +132,9 @@ async function activate(ctx) {
         } catch (_) {}
       }
     }
+
+    const pane = await ensurePickerPane();
+    if (!pane) return;
 
     const next = pickerRect(win);
     try {

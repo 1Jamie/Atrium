@@ -196,11 +196,14 @@
     </div>
   </div>
 
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
+  <script src="lotus-resource://localhost/ui/drag_scroll.js"></script>
   <script>
     const listEl = document.getElementById('list');
     const emptyEl = document.getElementById('empty');
     const countEl = document.getElementById('countPill');
     let state = { open: false, pinned: [], actions: [] };
+    let hasState = false;
 
     function lotusIpc() {
       return window.lotus?.ipc || window.lotus || null;
@@ -220,7 +223,7 @@
       const actions = Array.isArray(state.actions) ? state.actions : [];
       countEl.textContent = `${pinned.length} / 5`;
       listEl.textContent = '';
-      emptyEl.hidden = actions.length > 0;
+      emptyEl.hidden = !hasState || actions.length > 0;
 
       for (const a of actions) {
         const row = document.createElement('div');
@@ -259,6 +262,7 @@
 
     function onState(next) {
       if (!next || typeof next !== 'object') return;
+      hasState = true;
       state = { ...state, ...next };
       render();
     }
@@ -279,8 +283,7 @@
     } catch (_) {}
 
     render();
+    sendIpc('atrium-hotbar-picker-ready', {});
   </script>
-  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
-  <script src="lotus-resource://localhost/ui/drag_scroll.js"></script>
 </body>
 </html>

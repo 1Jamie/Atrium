@@ -209,6 +209,7 @@
     </div>
     <div class="socket" id="socket"></div>
   </div>
+  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
   <script>
     const MAX_SLOTS = 5;
     const socket = document.getElementById('socket');
@@ -393,8 +394,12 @@
         ? window.lotus.ipc
         : null;
     if (eventSource) eventSource.on('atrium-shell-chrome', onShellChrome);
+    try {
+      const ipc = lotusIpc();
+      if (ipc && typeof ipc._connectWs === 'function') ipc._connectWs();
+    } catch (_) {}
     render();
+    sendIpc('atrium-shell-chrome-ready', {});
   </script>
-  <script src="lotus-resource://localhost/ui/theme_sync.js"></script>
 </body>
 </html>
